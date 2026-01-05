@@ -1,0 +1,25 @@
+name = "clockify-clone"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "clockify"
+database_id = "replace-with-your-db-id"
+migrations_dir = "d1"
+
+[[durable_objects.bindings]]
+name = "TIMER"
+class_name = "Timer"
+
+[build]
+command = ""
+
+[observability]
+enabled = true
+
+[[migrations]]
+tag = "v1"
+new_classes = ["Timer"]
+
