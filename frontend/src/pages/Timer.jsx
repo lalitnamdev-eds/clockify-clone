@@ -40,9 +40,9 @@ export default function TimerPage() {
 			) : (
 				<ManualEntryBar onSaved={() => setReloadKey((k) => k + 1)} onModeChange={setMode} mode={mode} />
 			)}
-			{weekTotal != null && (
+			{/* {weekTotal != null && (
 				<div className="text-right text-sm text-muted-foreground">Week total: {formatDuration(weekTotal)}</div>
-			)}
+			)} */}
 			<TimeEntryList key={reloadKey} />
 		</div>
 	);

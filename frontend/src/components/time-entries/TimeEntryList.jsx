@@ -37,6 +37,7 @@ export default function TimeEntryList() {
 	const [lastDeleted, setLastDeleted] = useState(null);
 	const [showUndo, setShowUndo] = useState(false);
 	const [selectedIds, setSelectedIds] = useState(new Set());
+	const [openMenuId, setOpenMenuId] = useState(null); // Track which entry's menu is open
 	// Filters
 	const [start, setStart] = useState(getTodayISODate());
 	const [end, setEnd] = useState(getTodayISODate());
@@ -50,7 +51,7 @@ export default function TimeEntryList() {
 		fetch("/api/settings/user")
 			.then((r) => (r.ok ? r.json() : { timeFormat: "hms" }))
 			.then((v) => { if (v?.timeFormat) setTimeFormat(v.timeFormat); })
-			.catch(() => {});
+			.catch(() => { });
 	}, []);
 
 	// Helper: dynamic duration for active entries
@@ -173,7 +174,15 @@ export default function TimeEntryList() {
 		const [projId, setProjId] = useState(e.projectId || null);
 		const [date, setDate] = useState(e.startTime?.slice(0, 10) || "");
 		const [start, setStart] = useState(e.startTime?.slice(11, 16) || "");
-		const [end, setEnd] = useState(e.endTime?.slice(11, 16) || "");
+		// For active entries, show current time; otherwise show saved end time
+		const getEndTime = () => {
+			if (e.status === "active") {
+				const now = new Date();
+				return now.toTimeString().slice(0, 5);
+			}
+			return e.endTime?.slice(11, 16) || "";
+		};
+		const [end, setEnd] = useState(getEndTime);
 		const [tagsVals, setTagsVals] = useState(() => {
 			try { const t = e.tags ? JSON.parse(e.tags) : []; return Array.isArray(t) ? t : []; } catch { return []; }
 		});
@@ -190,7 +199,7 @@ export default function TimeEntryList() {
 			setProjId(e.projectId || null);
 			setDate(e.startTime?.slice(0, 10) || "");
 			setStart(e.startTime?.slice(11, 16) || "");
-			setEnd(e.endTime?.slice(11, 16) || "");
+			setEnd(getEndTime());
 			try { const t = e.tags ? JSON.parse(e.tags) : []; setTagsVals(Array.isArray(t) ? t : []); } catch { setTagsVals([]); }
 			setBillable(!!e.isBillable);
 		}, [e.id]);
@@ -198,7 +207,12 @@ export default function TimeEntryList() {
 		useEffect(() => {
 			let t;
 			if (e.status === "active" && e.startTime) {
-				const update = () => setLiveSeconds(Math.max(0, Math.floor((Date.now() - new Date(e.startTime).getTime()) / 1000)));
+				const update = () => {
+					setLiveSeconds(Math.max(0, Math.floor((Date.now() - new Date(e.startTime).getTime()) / 1000)));
+					// Also update end time to current time for active entries
+					const now = new Date();
+					setEnd(now.toTimeString().slice(0, 5));
+				};
 				update();
 				t = setInterval(update, 1000);
 			} else {
@@ -236,55 +250,217 @@ export default function TimeEntryList() {
 					projectId: projId || null,
 					isBillable: billable,
 					tags: tagsVals
-				}).catch(() => {});
+				}).catch(() => { });
 			}, 500);
 			return () => clearTimeout(t);
 		}, [descText, projId, billable, tagsVals]);
 
+		// Parse tags for display
+		const tagLabel = tagsVals.length > 0 ? tagsVals.join(", ") : "";
+		// Get project name from entry
+		const projName = e.projectName || "";
+
 		return (
-			<div className="flex items-center justify-between px-3 py-2 border-b last:border-b-0">
-				{/* Left block: description + project */}
-				<div className="flex-1 min-w-0 flex items-center gap-3">
+			<>
+				{/* Desktop Layout */}
+				{/* Desktop Layout */}
+				<div className="hidden md:grid
+  md:grid-cols-[minmax(260px,1fr)_180px_160px_220px_100px_120px]
+  items-center gap-3 px-4 py-2.5
+  border-b last:border-b-0 bg-white
+  hover:bg-gray-50 transition-colors"
+				>
+					{/* Description */}
+					<div className="min-w-0">
+						<input
+							className="w-full h-8 px-2 text-sm text-gray-800
+				border border-transparent rounded bg-transparent
+				hover:border-gray-300 focus:border-blue-400 focus:bg-white
+				outline-none truncate"
+							placeholder="Add description"
+							value={descText}
+							onChange={(ev) => setDescText(ev.target.value)}
+						/>
+					</div>
+
+					{/* Project (NOW immediately after description) */}
+					<div className="flex items-center min-w-0">
+						{projId ? (
+							<span
+								className="inline-flex items-center gap-1.5 px-2 py-1
+					text-sm rounded border border-gray-200 bg-white
+					hover:bg-gray-50 cursor-pointer truncate max-w-full"
+							>
+								<span className="w-2 h-2 rounded-full bg-cyan-500 shrink-0" />
+								<span className="text-cyan-700 font-medium truncate">
+									{projName || "Project"}
+								</span>
+							</span>
+						) : (
+							<ProjectSelector value={projId} onChange={setProjId} />
+						)}
+					</div>
+
+					{/* Tags (NOW where project used to be) */}
+					<div className="flex items-center min-w-0">
+						{tagLabel ? (
+							<span
+								className="inline-flex items-center px-2.5 py-1
+					text-xs font-medium rounded-full
+					bg-indigo-50 text-indigo-700
+					border border-indigo-100 truncate max-w-full"
+								title={tagLabel}
+							>
+								{tagLabel}
+							</span>
+						) : (
+							<TagSelector value={tagsVals} onChange={setTagsVals} />
+						)}
+					</div>
+
+					{/* Time + Billable */}
+					<div className="flex items-center gap-2 text-sm text-gray-600">
+						<button
+							className={`p-1 rounded transition-colors
+				${billable
+									? "bg-blue-600 text-white"
+									: "text-gray-400 hover:bg-gray-100"}`}
+							onClick={() => setBillable((v) => !v)}
+							title={billable ? "Billable" : "Non-billable"}
+						>
+							<DollarSign className="h-4 w-4" />
+						</button>
+
+						<div className="flex items-center gap-1 font-mono">
+							<input
+								className="w-[48px] h-7 px-1 text-center text-sm
+					border border-transparent rounded
+					hover:border-gray-300 focus:border-blue-400
+					bg-transparent outline-none"
+								placeholder="HH:MM"
+								value={start}
+								onChange={(ev) => setStart(ev.target.value)}
+								onBlur={saveTimes}
+							/>
+							<span className="text-gray-400">–</span>
+							<input
+								className="w-[48px] h-7 px-1 text-center text-sm
+					border border-transparent rounded
+					hover:border-gray-300 focus:border-blue-400
+					bg-transparent outline-none"
+								placeholder="HH:MM"
+								value={end}
+								onChange={(ev) => setEnd(ev.target.value)}
+								onBlur={saveTimes}
+							/>
+						</div>
+
+						<div className="relative">
+							<button
+								className="p-1 hover:bg-gray-100 rounded pointer-events-none"
+								title="Change date"
+							>
+								<Calendar className="h-4 w-4 text-gray-400" />
+							</button>
+							<input
+								id={`date-${e.id}`}
+								type="date"
+								className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+								value={date}
+								onChange={(ev) => setDate(ev.target.value)}
+								onBlur={saveTimes}
+							/>
+						</div>
+					</div>
+
+					{/* Duration */}
+					<div className="font-mono text-sm text-gray-800 text-right tabular-nums">
+						{formatDurationWithPref(liveSeconds, timeFormat)}
+					</div>
+
+					{/* Actions */}
+					<div className="flex items-center justify-end gap-2 pr-1">
+						{e.status === "active" ? (
+							<button
+								className="p-1.5 hover:bg-gray-100 rounded text-gray-600"
+								title="Pause"
+								onClick={() => onPause()}
+							>
+								<Pause className="h-4 w-4" />
+							</button>
+						) : (
+							<button
+								className="p-1.5 hover:bg-gray-100 rounded text-gray-600"
+								title="Continue"
+								onClick={() => onResume(e)}
+							>
+								<Play className="h-4 w-4" />
+							</button>
+						)}
+
+						<RowMenu
+							entry={e}
+							onDelete={() => onDelete(e.id)}
+							onSplit={async (at) => {
+								await timeEntryService.split(DEFAULT_WORKSPACE_ID, e.id, { at });
+								load();
+							}}
+							onDuplicate={async () => {
+								await timeEntryService.copy(DEFAULT_WORKSPACE_ID, e.id);
+								load();
+							}}
+						/>
+					</div>
+				</div>
+
+				{/* Mobile Layout */}
+				<div className="md:hidden flex flex-col gap-2 px-4 py-3 border-b last:border-b-0 bg-white">
+					{/* Row 1: Description */}
 					<input
-						className="h-8 px-2 text-sm w-[22rem] max-w-full border border-transparent rounded bg-transparent hover:border-muted focus:border-muted focus:bg-white outline-none"
+						className="w-full h-9 px-2 text-sm text-gray-800 border border-gray-200 rounded bg-white focus:border-blue-400 outline-none"
 						placeholder="Add description"
 						value={descText}
 						onChange={(ev) => setDescText(ev.target.value)}
 					/>
-					<ProjectSelector value={projId} onChange={setProjId} />
-				</div>
 
-				{/* Middle: date + times */}
-				<div className="flex items-center gap-3 text-xs text-muted-foreground">
-					<div className="flex items-center gap-2">
-						<Calendar className="h-4 w-4" />
-						<input className="h-7 border rounded px-2" type="date" value={date} onChange={(ev) => setDate(ev.target.value)} onBlur={saveTimes} />
+					{/* Row 2: Project + Tags */}
+					<div className="flex items-center gap-2 flex-wrap">
+						<ProjectSelector value={projId} onChange={setProjId} />
+						{tagLabel && (
+							<span className="inline-flex items-center px-2 py-0.5 text-xs rounded-full bg-indigo-50 text-indigo-700">
+								{tagLabel}
+							</span>
+						)}
 					</div>
-					<div className="flex items-center gap-1">
-						<input className="h-9 w-20 border rounded px-2 text-sm" type="time" value={start} onChange={(e) => setStart(e.target.value)} onBlur={saveTimes} />
-						<span>-</span>
-						<input className="h-9 w-20 border rounded px-2 text-sm" type="time" value={end} onChange={(e) => setEnd(e.target.value)} onBlur={saveTimes} />
-					</div>
-				</div>
 
-				{/* Right: duration + actions */}
-				<div className="ml-4 flex items-center gap-2">
-					<div className="font-mono text-base w-24 text-right">{formatDurationWithPref(liveSeconds, timeFormat)}</div>
-					<TagSelector value={tagsVals} onChange={setTagsVals} />
-					<Button variant={billable ? "default" : "outline"} size="icon" className="h-7 w-7" onClick={() => setBillable((v) => !v)} title={billable ? "Billable" : "Non-billable"}>
-						<DollarSign className="h-4 w-4" />
-					</Button>
-					{e.status === "active" ? (
-						<Button variant="ghost" size="icon" className="h-7 w-7" title="Pause" onClick={() => onPause()}><Pause className="h-4 w-4" /></Button>
-					) : (
-						<Button variant="ghost" size="icon" className="h-7 w-7" title="Continue" onClick={() => onResume(e)}><Play className="h-4 w-4" /></Button>
-					)}
-					<RowMenu entry={e} onDelete={() => onDelete(e.id)} onSplit={async (at) => {
-						await timeEntryService.split(DEFAULT_WORKSPACE_ID, e.id, { at });
-						load();
-					}} onDuplicate={async () => { await timeEntryService.copy(DEFAULT_WORKSPACE_ID, e.id); load(); }} />
+					{/* Row 3: Time + Duration + Actions */}
+					<div className="flex items-center justify-between">
+						<div className="flex items-center gap-2 text-sm text-gray-600">
+							<input className="w-16 h-8 px-1 text-center border rounded font-mono text-sm" type="text" placeholder="HH:MM" value={start} onChange={(ev) => setStart(ev.target.value)} onBlur={saveTimes} />
+							<span>-</span>
+							<input className="w-16 h-8 px-1 text-center border rounded font-mono text-sm" type="text" placeholder="HH:MM" value={end} onChange={(ev) => setEnd(ev.target.value)} onBlur={saveTimes} />
+						</div>
+						<div className="flex items-center gap-2">
+							<span className="font-mono text-sm">{formatDurationWithPref(liveSeconds, timeFormat)}</span>
+							<button
+								className={`p-1.5 rounded ${billable ? 'bg-blue-600 text-white' : 'text-gray-400'}`}
+								onClick={() => setBillable((v) => !v)}
+							>
+								<DollarSign className="h-4 w-4" />
+							</button>
+							{e.status === "active" ? (
+								<button className="p-1.5 text-gray-600" onClick={() => onPause()}><Pause className="h-4 w-4" /></button>
+							) : (
+								<button className="p-1.5 text-gray-600" onClick={() => onResume(e)}><Play className="h-4 w-4" /></button>
+							)}
+							<RowMenu entry={e} onDelete={() => onDelete(e.id)} onSplit={async (at) => {
+								await timeEntryService.split(DEFAULT_WORKSPACE_ID, e.id, { at });
+								load();
+							}} onDuplicate={async () => { await timeEntryService.copy(DEFAULT_WORKSPACE_ID, e.id); load(); }} />
+						</div>
+					</div>
 				</div>
-			</div>
+			</>
 		);
 	}
 
@@ -295,41 +471,95 @@ export default function TimeEntryList() {
 				return Array.isArray(t) ? t.length : 0;
 			} catch { return 0; }
 		})();
+		const tagsList = (() => {
+			try {
+				const t = group.tags ? JSON.parse(group.tags) : [];
+				return Array.isArray(t) ? t.join(", ") : "";
+			} catch { return ""; }
+		})();
 		return (
-			<div className="bg-white border rounded-md">
-				<div className="flex items-center justify-between px-3 py-2">
-					<div className="min-w-0 flex items-center gap-3">
+			<div className="bg-white border border-gray-200 rounded-lg shadow-sm">
+				{/* Desktop Layout */}
+				<div className="hidden md:grid md:grid-cols-[auto_1fr_auto_160px_200px_90px_auto] items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors">
+					{/* Count Badge */}
+					<button
+						className="h-7 min-w-[2rem] px-2 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors"
+						title="Show logs"
+						onClick={() => onToggle(day + "|" + groupKey)}
+					>
+						{group.count}
+					</button>
+
+					{/* Description */}
+					<div className="text-sm text-gray-800 font-medium truncate">
+						{group.description || <span className="text-gray-400">(no description)</span>}
+					</div>
+
+					{/* Project Badge */}
+					<div className="flex items-center">
+						{group.projectName && (
+							<span className="inline-flex items-center gap-1.5 px-2 py-1 text-sm rounded border border-gray-200 bg-white">
+								<span className="w-2 h-2 rounded-full bg-cyan-500 flex-shrink-0"></span>
+								<span className="text-cyan-700 font-medium truncate max-w-[120px]">{group.projectName}</span>
+							</span>
+						)}
+					</div>
+
+					{/* Tag Pill */}
+					<div className="flex items-center justify-start">
+						{tagsList && (
+							<span className="inline-flex items-center px-2.5 py-1 text-xs font-medium rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 truncate max-w-[150px]" title={tagsList}>
+								{tagsList}
+							</span>
+						)}
+					</div>
+
+					{/* Spacer for time column alignment */}
+					<div></div>
+
+					{/* Duration */}
+					<div className="font-mono text-sm text-gray-800 text-right tabular-nums">
+						{formatDurationWithPref(group.totalDuration, timeFormat)}
+					</div>
+
+					{/* Billable Icon */}
+					<div className="flex items-center justify-center">
+						{group.isBillable && (
+							<span className="p-1.5 bg-blue-600 text-white rounded">
+								<DollarSign className="h-4 w-4" />
+							</span>
+						)}
+					</div>
+				</div>
+
+				{/* Mobile Layout */}
+				<div className="md:hidden flex items-center justify-between px-4 py-3 hover:bg-gray-50">
+					<div className="flex items-center gap-3 min-w-0">
 						<button
-							className="h-6 min-w-[1.5rem] px-1 rounded bg-primary text-white text-xs"
-							title="Show logs"
+							className="h-7 min-w-[2rem] px-2 rounded-md bg-blue-600 text-white text-sm font-medium flex-shrink-0"
 							onClick={() => onToggle(day + "|" + groupKey)}
 						>
 							{group.count}
 						</button>
-						<div className="text-sm font-medium truncate flex items-center gap-2">
+						<div className="min-w-0">
+							<div className="text-sm font-medium text-gray-800 truncate">
+								{group.description || "(no description)"}
+							</div>
 							{group.projectName && (
-								<span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
-									<FolderKanban className="h-3 w-3" /> {group.projectName}
-								</span>
+								<div className="text-xs text-cyan-700">{group.projectName}</div>
 							)}
-							<span className="truncate">{group.description || "(no description)"}</span>
 						</div>
 					</div>
-					<div className="flex items-center gap-3">
-						<div className="flex items-center gap-2 text-muted-foreground">
-							{tagsCount > 0 && (
-								<span className="inline-flex items-center gap-1 text-xs">
-									<Tag className="h-3 w-3" /> {tagsCount}
-								</span>
-							)}
-							{group.isBillable ? <DollarSign className="h-4 w-4 text-emerald-600" /> : null}
-						</div>
-						<div className="font-mono text-sm">{formatDurationWithPref(group.totalDuration, timeFormat)}</div>
+					<div className="flex items-center gap-2 flex-shrink-0">
+						{group.isBillable && <DollarSign className="h-4 w-4 text-blue-600" />}
+						<span className="font-mono text-sm">{formatDurationWithPref(group.totalDuration, timeFormat)}</span>
 					</div>
 				</div>
+
+				{/* Expanded entries */}
 				{expanded && (
-					<div className="border-t">
-						<div className="p-2 space-y-2">
+					<div className="border-t border-gray-200 bg-gray-50">
+						<div className="divide-y divide-gray-200">
 							{group.entries.map((e) => <Entry key={e.id} e={e} />)}
 						</div>
 					</div>
@@ -386,22 +616,24 @@ export default function TimeEntryList() {
 	};
 
 	function RowMenu({ entry, onDelete, onSplit, onDuplicate }) {
-		const [open, setOpen] = useState(false);
 		const [at, setAt] = useState(entry.endTime?.slice(11, 16) || "");
+		const isOpen = openMenuId === entry.id;
+		const toggleMenu = () => setOpenMenuId(isOpen ? null : entry.id);
+		const closeMenu = () => setOpenMenuId(null);
 		return (
 			<div className="relative">
-				<Button variant="ghost" onClick={() => setOpen((v) => !v)} title="More"><MoreVertical className="h-4 w-4" /></Button>
-				{open && (
-					<div className="absolute right-0 z-10 mt-2 w-44 bg-white border rounded shadow">
+				<Button variant="ghost" onClick={toggleMenu} title="More"><MoreVertical className="h-4 w-4" /></Button>
+				{isOpen && (
+					<div className="absolute right-0 z-50 mt-2 w-44 bg-white border rounded shadow-lg">
 						<div className="p-2 border-b">
 							<div className="text-xs text-muted-foreground mb-1">Split at</div>
 							<div className="flex items-center gap-2">
 								<input className="h-8 w-20 border rounded px-2" placeholder="HH:MM" value={at} onChange={(e) => setAt(e.target.value)} />
-								<Button size="sm" onClick={() => { onSplit(at); setOpen(false); }}>Split</Button>
+								<Button size="sm" onClick={() => { onSplit(at); closeMenu(); }}>Split</Button>
 							</div>
 						</div>
-						<button className="w-full text-left px-3 py-2 hover:bg-accent" onClick={() => { onDuplicate(); setOpen(false); }}>Duplicate</button>
-						<button className="w-full text-left px-3 py-2 text-red-600 hover:bg-accent" onClick={() => { onDelete(); setOpen(false); }}>Delete</button>
+						<button className="w-full text-left px-3 py-2 hover:bg-accent" onClick={() => { onDuplicate(); closeMenu(); }}>Duplicate</button>
+						<button className="w-full text-left px-3 py-2 text-red-600 hover:bg-accent" onClick={() => { onDelete(); closeMenu(); }}>Delete</button>
 					</div>
 				)}
 			</div>
@@ -429,7 +661,7 @@ export default function TimeEntryList() {
 
 	return (
 		<div className="space-y-2">
-			<div className="bg-white border rounded-md p-3 flex flex-wrap gap-2 items-center">
+			{/* <div className="bg-white border rounded-md p-3 flex flex-wrap gap-2 items-center">
 				<div className="flex items-center gap-2">
 					<span className="text-xs text-muted-foreground">From</span>
 					<input type="date" className="h-9 border rounded px-2" value={start} onChange={(e) => setStart(e.target.value)} />
@@ -440,7 +672,7 @@ export default function TimeEntryList() {
 				<input className="h-9 border rounded px-2" placeholder="Client ID" value={clientId} onChange={(e) => setClientId(e.target.value)} />
 				<input className="h-9 border rounded px-2" placeholder="Tag contains" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} />
 				<Button size="sm" onClick={load}>Apply</Button>
-			</div>
+			</div> */}
 			{/* Header with week total */}
 			<div className="flex items-center justify-between text-sm text-gray-700">
 				<div className="font-medium">This week</div>
@@ -459,14 +691,14 @@ export default function TimeEntryList() {
 						{groups.map((g) => (
 							g.count > 1
 								? <GroupRow
-										key={g.key}
-										day={day}
-										groupKey={g.key}
-										group={g}
-										expanded={expandedGroups.has(day + "|" + g.key)}
-										onToggle={toggleGroup}
-									/>
-								: <Entry key={g.entries[0].id} e={g.entries[0]} />
+									key={g.key}
+									day={day}
+									groupKey={g.key}
+									group={g}
+									expanded={expandedGroups.has(day + "|" + g.key)}
+									onToggle={toggleGroup}
+								/>
+								: <div key={g.entries[0].id} className="bg-white border border-gray-200 rounded-lg shadow-sm"><Entry e={g.entries[0]} /></div>
 						))}
 					</div>
 				);
@@ -492,5 +724,3 @@ function groupByDay(rows) {
 	// preserve order by day descending
 	return Object.fromEntries(Object.keys(map).sort((a, b) => (a > b ? -1 : 1)).map((k) => [k, map[k]]));
 }
-
-

@@ -11,7 +11,7 @@ import TaskSelector from "../tasks/TaskSelector";
 import { projectService } from "../../services/projectService";
 import { timeEntryService } from "../../services/timeEntryService";
 
-export default function TimerBar({ mode = "timer", onModeChange = () => {} }) {
+export default function TimerBar({ mode = "timer", onModeChange = () => { } }) {
 	const [status, setStatus] = useState("stopped");
 	const [startTime, setStartTime] = useState(null);
 	const [elapsed, setElapsed] = useState(0);
@@ -50,7 +50,7 @@ export default function TimerBar({ mode = "timer", onModeChange = () => {} }) {
 				setStartTime(null);
 				setActiveEntryId(null);
 			}
-		}).catch(() => {});
+		}).catch(() => { });
 		loadCurrent();
 		function onTimerUpdated() {
 			loadCurrent();
@@ -72,7 +72,7 @@ export default function TimerBar({ mode = "timer", onModeChange = () => {} }) {
 				projectId,
 				tags,
 				isBillable
-			}).catch(() => {});
+			}).catch(() => { });
 		}, 500);
 		return () => clearTimeout(handle);
 	}, [desc, projectId, tags, isBillable, status, activeEntryId]);
@@ -83,13 +83,13 @@ export default function TimerBar({ mode = "timer", onModeChange = () => {} }) {
 		projectService.list(DEFAULT_WORKSPACE_ID).then((res) => {
 			const p = (res?.projects || []).find((x) => x.id === projectId);
 			setHourlyRate(p?.hourlyRate ?? null);
-		}).catch(() => {});
+		}).catch(() => { });
 	}, [projectId]);
 
 	useEffect(() => {
 		timeEntryService.recent(DEFAULT_WORKSPACE_ID, 20).then((res) => {
 			setSuggestions(res?.suggestions || []);
-		}).catch(() => {});
+		}).catch(() => { });
 	}, []);
 
 	useEffect(() => {
@@ -161,70 +161,251 @@ export default function TimerBar({ mode = "timer", onModeChange = () => {} }) {
 	}, [status, onModeChange, desc, projectId, tags, isBillable]);
 
 	return (
-		<div className="w-full bg-white border rounded-md px-3 sm:px-4 py-2 flex items-center gap-2">
-			<div className="flex-1 relative">
-				<Input placeholder="What are you working on?" value={desc} onChange={(e) => setDesc(e.target.value)} onFocus={() => setShowSuggest(true)} onBlur={() => setTimeout(() => setShowSuggest(false), 120)} />
-				{showSuggest && suggestions.length > 0 && (
-					<div className="absolute z-20 mt-1 w-full bg-white border rounded shadow max-h-72 overflow-auto">
-						{suggestions.map((s, idx) => (
-							<button key={idx} className="w-full text-left px-3 py-2 hover:bg-accent" onMouseDown={() => {
-								setDesc(s.description || "");
-								try { const t = s.tags ? JSON.parse(s.tags) : []; setTags(Array.isArray(t) ? t : []); } catch {}
-								setProjectId(s.projectId || null);
-								setShowSuggest(false);
-							}}>
-								<div className="text-sm">{s.description || "(no description)"}</div>
-								<div className="text-xs text-muted-foreground">{s.projectId ? "Project" : ""}</div>
-							</button>
+		<div className="w-full bg-white border border-gray-200 shadow-sm">
+			{/* ========== MOBILE LAYOUT (< md) ========== */}
+			<div className="md:hidden">
+				{/* Row 1: Description Input - Full Width */}
+				<div className="px-3 pt-3 pb-2 border-b border-gray-100">
+					<div className="relative">
+						<Input
+							className="w-full h-10 px-3 text-sm border-gray-200 focus:border-blue-400 focus:ring-0"
+							placeholder="What are you working on?"
+							value={desc}
+							onChange={(e) => setDesc(e.target.value)}
+							onFocus={() => setShowSuggest(true)}
+							onBlur={() => setTimeout(() => setShowSuggest(false), 120)}
+						/>
+						{showSuggest && suggestions.length > 0 && (
+							<div className="absolute z-20 mt-1 w-full bg-white border rounded shadow-lg max-h-72 overflow-auto">
+								{suggestions.map((s, idx) => (
+									<button key={idx} className="w-full text-left px-3 py-2 hover:bg-gray-50 border-b last:border-b-0" onMouseDown={() => {
+										setDesc(s.description || "");
+										try { const t = s.tags ? JSON.parse(s.tags) : []; setTags(Array.isArray(t) ? t : []); } catch { }
+										setProjectId(s.projectId || null);
+										setShowSuggest(false);
+									}}>
+										<div className="text-sm text-gray-800">{s.description || "(no description)"}</div>
+										<div className="text-xs text-gray-500">{s.projectId ? "Project" : ""}</div>
+									</button>
+								))}
+							</div>
+						)}
+					</div>
+					{/* Project selector on mobile - shown below description if selected */}
+					{projectId && (
+						<div className="mt-2 flex items-center gap-1 text-sm text-sky-600">
+							<span className="w-2 h-2 rounded-full bg-sky-500"></span>
+							<ProjectSelector value={projectId} onChange={setProjectId} />
+						</div>
+					)}
+				</div>
+
+				{/* Row 2: Project/Tag/Billable | Timer | Start/Stop | Mode */}
+				<div className="flex items-center justify-between px-3 py-2 gap-2">
+					{/* Left: Project, Tag, Billable buttons */}
+					<div className="flex items-center gap-2">
+						{!projectId && <ProjectSelector value={projectId} onChange={setProjectId} />}
+						<TagSelector value={tags} onChange={setTags} />
+						<Button
+							variant={isBillable ? "default" : "outline"}
+							size="icon"
+							className={`h-8 w-8 rounded transition-colors ${isBillable
+								? "bg-slate-800 hover:bg-slate-700 text-white"
+								: "border-gray-300 text-gray-500 hover:bg-gray-50"
+								}`}
+							onClick={() => setIsBillable((v) => !v)}
+							title={isBillable ? "Billable" : "Non-billable"}
+							aria-label="Billable toggle"
+						>
+							<DollarSign className="h-4 w-4" />
+						</Button>
+					</div>
+
+					{/* Center: Timer Display */}
+					<div className="font-mono text-lg text-gray-700 tabular-nums tracking-wide">
+						{format(elapsed)}
+					</div>
+
+					{/* Right: Start/Stop Button + Mode Switcher */}
+					<div className="flex items-center gap-2">
+						{status === "active" ? (
+							<Button
+								className="h-8 px-4 text-xs font-semibold bg-red-500 hover:bg-red-600 text-white rounded"
+								variant="secondary"
+								title="Stop"
+								aria-label="Stop"
+								onClick={onStop}
+							>
+								STOP
+							</Button>
+						) : (
+							<Button
+								className="h-8 px-4 text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white rounded"
+								title="Start"
+								aria-label="Start"
+								onClick={async () => {
+									if (status === "paused") {
+										await timerService.resume(DEFAULT_WORKSPACE_ID);
+										setStatus("active");
+										setStartTime(new Date());
+										window.dispatchEvent(new CustomEvent("timer-updated"));
+									} else {
+										await onStart();
+									}
+								}}
+							>
+								Start
+							</Button>
+						)}
+
+						{/* Mode Switcher */}
+						<div className="flex flex-col gap-0.5">
+							<Button
+								size="icon"
+								variant={mode === "timer" ? "default" : "ghost"}
+								className={`h-4 w-4 rounded-sm ${mode === "timer"
+									? "bg-sky-500 hover:bg-sky-600 text-white"
+									: "text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+									}`}
+								title="Timer (t)"
+								aria-label="Timer"
+								onClick={() => onModeChange("timer")}
+							>
+								<Clock3 className="h-2.5 w-2.5" />
+							</Button>
+							<Button
+								size="icon"
+								variant={mode === "manual" ? "default" : "ghost"}
+								className={`h-4 w-4 rounded-sm ${mode === "manual"
+									? "bg-sky-500 hover:bg-sky-600 text-white"
+									: "text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+									}`}
+								title="Manual (m)"
+								aria-label="Manual"
+								onClick={() => onModeChange("manual")}
+							>
+								<List className="h-2.5 w-2.5" />
+							</Button>
+						</div>
+					</div>
+				</div>
+
+				{/* Selected Tags Display - Mobile */}
+				{tags.length > 0 && (
+					<div className="px-3 pb-2 flex flex-wrap gap-1">
+						{tags.map((t) => (
+							<TagChip key={t} text={t} onRemove={() => setTags(tags.filter((x) => x !== t))} />
 						))}
 					</div>
 				)}
 			</div>
-			<div className="hidden md:inline-flex">
-				<ProjectSelector value={projectId} onChange={setProjectId} />
-			</div>
-			{projectId && (
-				<div className="hidden md:inline-flex">
-					<TaskSelector projectId={projectId} value={null} onChange={() => {}} />
-				</div>
-			)}
-			<div className="hidden md:inline-flex items-center gap-2">
-				<TagSelector value={tags} onChange={setTags} />
-				<div className="hidden xl:flex flex-wrap gap-1 max-w-[16rem]">
-					{tags.map((t) => (
-						<TagChip key={t} text={t} onRemove={() => setTags(tags.filter((x) => x !== t))} />
-					))}
-				</div>
-			</div>
-			<div className="hidden lg:inline-flex items-center gap-2">
-				<Button variant={isBillable ? "default" : "outline"} onClick={() => setIsBillable((v) => !v)} title={isBillable ? "Billable" : "Non-billable"} aria-label="Billable toggle">
-					<DollarSign className="h-4 w-4" />
-				</Button>
-				{hourlyRate != null && <span className="text-xs text-muted-foreground">${hourlyRate}/h</span>}
-			</div>
-			<div className="ml-auto flex items-center gap-4">
-				<div className="font-mono text-lg sm:text-2xl w-28 sm:w-36 text-right">{format(elapsed)}</div>
-				<div className="flex items-center gap-2">
+
+			{/* ========== DESKTOP LAYOUT (>= md) ========== */}
+			<div className="hidden md:block">
+				{/* Main Timer Bar - Clockify-style grid layout */}
+				<div className="grid grid-cols-[1fr_auto_auto_auto_140px_auto_auto] items-center gap-3 px-4 py-3">
+					{/* Description Input - takes maximum width */}
+					<div className="relative min-w-0">
+						<Input
+							className="w-full h-10 px-3 text-sm border-gray-200 focus:border-blue-400 focus:ring-0"
+							placeholder="What are you working on?"
+							value={desc}
+							onChange={(e) => setDesc(e.target.value)}
+							onFocus={() => setShowSuggest(true)}
+							onBlur={() => setTimeout(() => setShowSuggest(false), 120)}
+						/>
+						{showSuggest && suggestions.length > 0 && (
+							<div className="absolute z-20 mt-1 w-full bg-white border rounded shadow-lg max-h-72 overflow-auto">
+								{suggestions.map((s, idx) => (
+									<button key={idx} className="w-full text-left px-3 py-2 hover:bg-gray-50 border-b last:border-b-0" onMouseDown={() => {
+										setDesc(s.description || "");
+										try { const t = s.tags ? JSON.parse(s.tags) : []; setTags(Array.isArray(t) ? t : []); } catch { }
+										setProjectId(s.projectId || null);
+										setShowSuggest(false);
+									}}>
+										<div className="text-sm text-gray-800">{s.description || "(no description)"}</div>
+										<div className="text-xs text-gray-500">{s.projectId ? "Project" : ""}</div>
+									</button>
+								))}
+							</div>
+						)}
+					</div>
+
+					{/* Project Button */}
+					<div className="flex items-center">
+						<ProjectSelector value={projectId} onChange={setProjectId} />
+						{projectId && (
+							<div className="ml-2">
+								<TaskSelector projectId={projectId} value={null} onChange={() => { }} />
+							</div>
+						)}
+					</div>
+
+					{/* Tag Button */}
+					<div className="flex items-center">
+						<TagSelector value={tags} onChange={setTags} />
+					</div>
+
+					{/* Billable Button */}
+					<Button
+						variant={isBillable ? "default" : "outline"}
+						size="icon"
+						className={`h-9 w-9 rounded transition-colors ${isBillable
+							? "bg-slate-800 hover:bg-slate-700 text-white"
+							: "border-gray-300 text-gray-500 hover:bg-gray-50"
+							}`}
+						onClick={() => setIsBillable((v) => !v)}
+						title={isBillable ? "Billable" : "Non-billable"}
+						aria-label="Billable toggle"
+					>
+						<DollarSign className="h-4 w-4" />
+					</Button>
+
+					{/* Timer Display - fixed width, monospace, center-aligned */}
+					<div className="font-mono text-xl text-gray-700 text-center tabular-nums tracking-wider">
+						{format(elapsed)}
+					</div>
+
+					{/* Start/Stop Button */}
 					{status === "active" ? (
-						<Button className="h-11 px-5 text-sm font-semibold" variant="secondary" title="Stop" aria-label="Stop" onClick={onStop}>Stop</Button>
+						<Button
+							className="h-10 px-6 text-sm font-semibold bg-red-500 hover:bg-red-600 text-white rounded"
+							variant="secondary"
+							title="Stop"
+							aria-label="Stop"
+							onClick={onStop}
+						>
+							STOP
+						</Button>
 					) : (
-						<Button className="h-11 px-5 text-sm font-semibold" title="Start" aria-label="Start" onClick={async () => {
-							if (status === "paused") {
-								await timerService.resume(DEFAULT_WORKSPACE_ID);
-								setStatus("active");
-								setStartTime(new Date());
-								window.dispatchEvent(new CustomEvent("timer-updated"));
-							} else {
-								await onStart();
-							}
-						}}>Start</Button>
+						<Button
+							className="h-10 px-6 text-sm font-semibold bg-sky-500 hover:bg-sky-600 text-white rounded"
+							title="Start"
+							aria-label="Start"
+							onClick={async () => {
+								if (status === "paused") {
+									await timerService.resume(DEFAULT_WORKSPACE_ID);
+									setStatus("active");
+									setStartTime(new Date());
+									window.dispatchEvent(new CustomEvent("timer-updated"));
+								} else {
+									await onStart();
+								}
+							}}
+						>
+							Start
+						</Button>
 					)}
-					
-					<div className="flex flex-col gap-1 justify-center">
+
+					{/* Mode Switcher - Timer/Manual toggle */}
+					<div className="flex flex-col gap-0.5">
 						<Button
 							size="icon"
-							variant={mode === "timer" ? "default" : "outline"}
-							className="h-7 w-7"
+							variant={mode === "timer" ? "default" : "ghost"}
+							className={`h-5 w-5 rounded-sm ${mode === "timer"
+								? "bg-sky-500 hover:bg-sky-600 text-white"
+								: "text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+								}`}
 							title="Timer (t)"
 							aria-label="Timer"
 							onClick={() => onModeChange("timer")}
@@ -233,8 +414,11 @@ export default function TimerBar({ mode = "timer", onModeChange = () => {} }) {
 						</Button>
 						<Button
 							size="icon"
-							variant={mode === "manual" ? "default" : "outline"}
-							className="h-7 w-7"
+							variant={mode === "manual" ? "default" : "ghost"}
+							className={`h-5 w-5 rounded-sm ${mode === "manual"
+								? "bg-sky-500 hover:bg-sky-600 text-white"
+								: "text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+								}`}
 							title="Manual (m)"
 							aria-label="Manual"
 							onClick={() => onModeChange("manual")}
@@ -243,6 +427,22 @@ export default function TimerBar({ mode = "timer", onModeChange = () => {} }) {
 						</Button>
 					</div>
 				</div>
+
+				{/* Hourly Rate Display (if project selected) */}
+				{hourlyRate != null && (
+					<div className="px-4 pb-2">
+						<span className="text-xs text-gray-500">${hourlyRate}/h</span>
+					</div>
+				)}
+
+				{/* Selected Tags Display */}
+				{tags.length > 0 && (
+					<div className="px-4 pb-3 flex flex-wrap gap-1">
+						{tags.map((t) => (
+							<TagChip key={t} text={t} onRemove={() => setTags(tags.filter((x) => x !== t))} />
+						))}
+					</div>
+				)}
 			</div>
 		</div>
 	);

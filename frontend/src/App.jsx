@@ -3,6 +3,7 @@ import TimerPage from "./pages/Timer.jsx";
 import Sidebar from "./components/layout/Sidebar.jsx";
 import Header from "./components/layout/Header.jsx";
 import { Routes, Route, Navigate } from "react-router-dom";
+import { cn } from "./lib/utils";
 import CalendarPage from "./pages/Calendar.jsx";
 import DashboardPage from "./pages/Dashboard.jsx";
 import ReportsPage from "./pages/Reports.jsx";
@@ -21,13 +22,29 @@ import InvoicesPage from "./pages/Invoices.jsx";
 import SettingsPage from "./pages/Settings.jsx";
 
 export default function App() {
-	const [page] = useState("timer");
+	const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+	const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
+
 	return (
-		<div className="min-h-screen bg-gray-50 text-gray-900 flex">
-			<Sidebar />
-			<div className="flex-1 flex min-w-0 flex-col">
-				<Header />
-				<main className="p-4">
+		<div className="min-h-screen bg-gray-50 text-gray-900 flex overflow-hidden">
+			{/* Mobile Backdrop Overlay */}
+			{isSidebarOpen && (
+				<div
+					className="fixed inset-0 bg-black/50 z-40 md:hidden"
+					onClick={() => setIsSidebarOpen(false)}
+				/>
+			)}
+
+			<Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+
+			<div className={cn(
+				"flex-1 flex min-w-0 flex-col transition-all duration-300 ease-in-out",
+				isSidebarOpen ? "md:ml-0" : "md:ml-0"
+				// Note: Sidebar will be fixed or absolute on mobile, and push/fixed based on state on desktop
+			)}>
+				<Header toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
+				<main className="p-4 overflow-auto">
 					<Routes>
 						<Route path="/" element={<Navigate to="/time-tracker" replace />} />
 						<Route path="/time-tracker" element={<TimerPage />} />
