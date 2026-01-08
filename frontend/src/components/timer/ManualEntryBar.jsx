@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { DEFAULT_WORKSPACE_ID } from "../../utils/constants";
+import { normalizeTimeInput } from "../../utils/dateUtils";
 import ProjectSelector from "../projects/ProjectSelector";
 import TagChip from "../ui/tag-chip";
 import { timeEntryService } from "../../services/timeEntryService";
@@ -36,10 +37,49 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 		setTags((prev) => Array.from(new Set([...prev, ...parts])));
 	};
 
+	const handleTimeBlur = (field) => (e) => {
+		const value = e.target.value;
+		const normalized = normalizeTimeInput(value);
+		if (field === "start") setStartTime(normalized);
+		if (field === "end") setEndTime(normalized);
+	};
+
+	const handleTimeKeyDown = (field) => (e) => {
+		if (e.key === "Enter") {
+			e.preventDefault();
+			const value = e.currentTarget.value;
+			const normalized = normalizeTimeInput(value);
+			if (field === "start") setStartTime(normalized);
+			if (field === "end") setEndTime(normalized);
+		}
+	};
+
 	const onSubmit = async () => {
 		if (!canSubmit) return;
 		setSaving(true);
 		try {
+			// Normalize times once before building payload
+			const normStart = startTime ? normalizeTimeInput(startTime) : "";
+			const normEnd = endTime ? normalizeTimeInput(endTime) : "";
+			if (normStart && startTime !== normStart) setStartTime(normStart);
+			if (normEnd && endTime !== normEnd) setEndTime(normEnd);
+
+			// If both provided, enforce same-day forward-only (no implicit rollover)
+			if (normStart && normEnd) {
+				const sTest = new Date(`${date}T${normStart}`);
+				const eTest = new Date(`${date}T${normEnd}`);
+				if (isNaN(sTest.getTime()) || isNaN(eTest.getTime())) {
+					alert("Invalid start or end time");
+					setSaving(false);
+					return;
+				}
+				if (eTest.getTime() <= sTest.getTime()) {
+					alert("End time must be after start time");
+					setSaving(false);
+					return;
+				}
+			}
+
 			const payload = {
 				date,
 				projectId,
@@ -47,9 +87,18 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 				isBillable,
 				tags,
 			};
-			if (startTime && endTime) {
-				payload.startTime = startTime;
-				payload.endTime = endTime;
+			if (normStart && normEnd) {
+				// Convert local date + time to UTC ISO strings
+				const s = new Date(`${date}T${normStart}`);
+				const e = new Date(`${date}T${normEnd}`);
+				if (!isNaN(s.getTime()) && !isNaN(e.getTime())) {
+					payload.startTime = s.toISOString();
+					payload.endTime = e.toISOString();
+				} else {
+					// Fallback: send normalized strings for backend validation
+					payload.startTime = normStart;
+					payload.endTime = normEnd;
+				}
 			} else {
 				payload.durationString = durationString;
 			}
@@ -141,6 +190,8 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 										placeholder="HH:MM"
 										value={startTime}
 										onChange={(e) => setStartTime(e.target.value)}
+										onBlur={handleTimeBlur("start")}
+										onKeyDown={handleTimeKeyDown("start")}
 									/>
 									<span className="text-xs text-gray-500 font-medium">End</span>
 									<input
@@ -148,6 +199,8 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 										placeholder="HH:MM"
 										value={endTime}
 										onChange={(e) => setEndTime(e.target.value)}
+										onBlur={handleTimeBlur("end")}
+										onKeyDown={handleTimeKeyDown("end")}
 									/>
 									<span className="text-xs text-gray-500 font-medium">Duration</span>
 									<input
@@ -288,6 +341,8 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 									placeholder="HH:MM"
 									value={startTime}
 									onChange={(e) => setStartTime(e.target.value)}
+									onBlur={handleTimeBlur("start")}
+									onKeyDown={handleTimeKeyDown("start")}
 								/>
 								<span className="text-xs text-gray-500 font-medium">End</span>
 								<input
@@ -295,6 +350,8 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 									placeholder="HH:MM"
 									value={endTime}
 									onChange={(e) => setEndTime(e.target.value)}
+									onBlur={handleTimeBlur("end")}
+									onKeyDown={handleTimeKeyDown("end")}
 								/>
 								<span className="text-xs text-gray-500 font-medium">or Duration</span>
 								<input

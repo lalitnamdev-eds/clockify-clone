@@ -44,7 +44,7 @@ export default function App() {
 				// Note: Sidebar will be fixed or absolute on mobile, and push/fixed based on state on desktop
 			)}>
 				<Header toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
-				<main className="p-4 overflow-auto">
+				<main className="p-4 overflow-auto pb-[200px]">
 					<Routes>
 						<Route path="/" element={<Navigate to="/time-tracker" replace />} />
 						<Route path="/time-tracker" element={<TimerPage />} />

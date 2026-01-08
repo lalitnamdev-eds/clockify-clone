@@ -13,7 +13,8 @@ export const timeEntryService = {
 	copy: (workspaceId, id) => api.post(`${base(workspaceId)}/time-entries/${id}/copy`, {}),
 	split: (workspaceId, id, payload) => api.post(`${base(workspaceId)}/time-entries/${id}/split`, payload),
 	recent: (workspaceId, limit=20) => api.get(`${base(workspaceId)}/time-entries/recent?limit=${limit}`),
-	continueExisting: (workspaceId, id) => api.post(`${base(workspaceId)}/time-entries/${id}/continue`, {})
+	continueExisting: (workspaceId, id) => api.post(`${base(workspaceId)}/time-entries/${id}/continue`, {}),
+	listCalendar: (workspaceId, start, end) => api.get(`${base(workspaceId)}/calendar?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`)
 };
 
 

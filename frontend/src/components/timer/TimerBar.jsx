@@ -24,6 +24,7 @@ export default function TimerBar({ mode = "timer", onModeChange = () => { } }) {
 	const [suggestions, setSuggestions] = useState([]);
 	const [showSuggest, setShowSuggest] = useState(false);
 	const [activeEntryId, setActiveEntryId] = useState(null);
+	const [breakDuration, setBreakDuration] = useState(0);
 
 	useEffect(() => {
 		let mounted = true;
@@ -45,10 +46,12 @@ export default function TimerBar({ mode = "timer", onModeChange = () => { } }) {
 				}
 				setIsBillable(!!res.activeEntry.isBillable);
 				setActiveEntryId(res.activeEntry.id || null);
+				setBreakDuration(res.activeEntry.breakDuration || 0);
 			} else {
 				setStatus("stopped");
 				setStartTime(null);
 				setActiveEntryId(null);
+				setBreakDuration(0);
 			}
 		}).catch(() => { });
 		loadCurrent();
@@ -96,7 +99,7 @@ export default function TimerBar({ mode = "timer", onModeChange = () => { } }) {
 		if (status === "active" && startTime) {
 			intervalRef.current && clearInterval(intervalRef.current);
 			intervalRef.current = setInterval(() => {
-				setElapsed(Math.floor((Date.now() - startTime.getTime()) / 1000));
+				setElapsed(Math.max(0, Math.floor((Date.now() - startTime.getTime()) / 1000) - breakDuration));
 			}, 1000);
 			return () => clearInterval(intervalRef.current);
 		}
@@ -246,8 +249,7 @@ export default function TimerBar({ mode = "timer", onModeChange = () => { } }) {
 								onClick={async () => {
 									if (status === "paused") {
 										await timerService.resume(DEFAULT_WORKSPACE_ID);
-										setStatus("active");
-										setStartTime(new Date());
+										// Refresh state immediately from source of truth
 										window.dispatchEvent(new CustomEvent("timer-updated"));
 									} else {
 										await onStart();
@@ -385,8 +387,6 @@ export default function TimerBar({ mode = "timer", onModeChange = () => { } }) {
 							onClick={async () => {
 								if (status === "paused") {
 									await timerService.resume(DEFAULT_WORKSPACE_ID);
-									setStatus("active");
-									setStartTime(new Date());
 									window.dispatchEvent(new CustomEvent("timer-updated"));
 								} else {
 									await onStart();

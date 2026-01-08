@@ -8,22 +8,30 @@ export default function Timer() {
 	const [status, setStatus] = useState("stopped");
 	const [startTime, setStartTime] = useState(null);
 	const [elapsed, setElapsed] = useState(0);
+	const [breakDuration, setBreakDuration] = useState(0);
 	const intervalRef = useRef(null);
 
 	useEffect(() => {
 		let mounted = true;
-		timerService.getCurrent(DEFAULT_WORKSPACE_ID).then((res) => {
-			if (!mounted) return;
-			if (res?.activeEntry?.startTime) {
-				setStatus("active");
-				setStartTime(new Date(res.activeEntry.startTime));
-			} else {
-				setStatus("stopped");
-				setStartTime(null);
-			}
-		}).catch(() => {});
+		const load = () => {
+			timerService.getCurrent(DEFAULT_WORKSPACE_ID).then((res) => {
+				if (!mounted) return;
+				if (res?.activeEntry?.startTime) {
+					setStatus("active");
+					setStartTime(new Date(res.activeEntry.startTime));
+					setBreakDuration(res.activeEntry.breakDuration || 0);
+				} else {
+					setStatus("stopped");
+					setStartTime(null);
+					setBreakDuration(0);
+				}
+			}).catch(() => { });
+		};
+		load();
+		window.addEventListener("timer-updated", load);
 		return () => {
 			mounted = false;
+			window.removeEventListener("timer-updated", load);
 		};
 	}, []);
 
@@ -31,7 +39,7 @@ export default function Timer() {
 		if (status === "active" && startTime) {
 			intervalRef.current && clearInterval(intervalRef.current);
 			intervalRef.current = setInterval(() => {
-				setElapsed(Math.floor((Date.now() - startTime.getTime()) / 1000));
+				setElapsed(Math.max(0, Math.floor((Date.now() - startTime.getTime()) / 1000) - breakDuration));
 			}, 1000);
 			return () => clearInterval(intervalRef.current);
 		}

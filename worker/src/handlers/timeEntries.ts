@@ -6,6 +6,54 @@ export const timeEntriesRouter = new Hono<{ Bindings: Env }>();
 
 timeEntriesRouter.use("*", withAuth);
 
+// Calendar view entries (day/week)
+timeEntriesRouter.get("/:workspaceId/calendar", async (c) => {
+	const { workspaceId } = c.req.param();
+	const url = new URL(c.req.url);
+	const startParam = url.searchParams.get("start");
+	const endParam = url.searchParams.get("end");
+	const now = new Date().toISOString();
+
+	if (!startParam || !endParam) {
+		return c.json({ error: "start and end query parameters are required (YYYY-MM-DD)" }, 400);
+	}
+
+	// Ensure workspace exists
+	await c.env.DB.prepare(
+		"INSERT OR IGNORE INTO workspaces (id, name, created_at) VALUES (?, ?, ?)"
+	)
+		.bind(workspaceId, workspaceId, now)
+		.run();
+
+	const startIso = new Date(startParam + "T00:00:00.000Z").toISOString();
+	const endIso = new Date(endParam + "T23:59:59.999Z").toISOString();
+
+	const stmt = c.env.DB.prepare(
+		`SELECT te.id as id,
+            te.workspace_id as workspaceId,
+            te.user_id as userId,
+            te.project_id as projectId,
+            p.name as projectName,
+            te.description as description,
+            te.tags as tags,
+            te.is_billable as isBillable,
+            te.start_time as startTime,
+            te.end_time as endTime,
+            COALESCE(te.duration_seconds, te.duration) as duration,
+            te.status as status,
+            te.source as source,
+            te.created_at as createdAt,
+            te.updated_at as updatedAt
+         FROM time_entries te
+         LEFT JOIN projects p ON p.id = te.project_id
+         WHERE te.workspace_id = ? AND te.start_time >= ? AND te.start_time <= ?
+         ORDER BY te.start_time ASC`
+	).bind(workspaceId, startIso, endIso);
+
+	const { results } = await stmt.all();
+	return c.json({ timeEntries: results ?? [] });
+});
+
 // List time entries in a workspace (latest first)
 timeEntriesRouter.get("/:workspaceId/time-entries", async (c) => {
 	const { workspaceId } = c.req.param();
@@ -102,9 +150,15 @@ timeEntriesRouter.post("/:workspaceId/time-entries", async (c) => {
 
 	let duration: number | null = null;
 	if (startTime && endTime) {
-		const start = new Date(startTime).getTime();
-		const end = new Date(endTime).getTime();
-		duration = Math.max(0, Math.floor((end - start) / 1000));
+		const startDate = new Date(startTime);
+		const endDate = new Date(endTime);
+		if (!Number.isFinite(startDate.getTime()) || !Number.isFinite(endDate.getTime())) {
+			return c.json({ error: "Invalid startTime or endTime" }, 400);
+		}
+		if (endDate.getTime() <= startDate.getTime()) {
+			return c.json({ error: "endTime must be after startTime" }, 400);
+		}
+		duration = Math.floor((endDate.getTime() - startDate.getTime()) / 1000);
 	}
 
 	// Ensure workspace exists
@@ -385,9 +439,16 @@ timeEntriesRouter.post("/:workspaceId/time-entries/manual", async (c) => {
 		return null;
 	}
 
-	if (dateStr && startTimeStr && endTimeStr) {
-		startIso = new Date(`${dateStr}T${startTimeStr}:00.000Z`).toISOString();
-		endIso = new Date(`${dateStr}T${endTimeStr}:00.000Z`).toISOString();
+	// Helper to safely parse ISO or construct from date+time (treating as UTC if constructing)
+	const toIso = (datePart: string | undefined, timePart: string | undefined): string | null => {
+		if (timePart && timePart.includes("T") && timePart.endsWith("Z")) return timePart;
+		if (datePart && timePart) return new Date(`${datePart}T${timePart}:00.000Z`).toISOString();
+		return null;
+	};
+
+	if (startTimeStr && endTimeStr) {
+		startIso = toIso(dateStr, startTimeStr);
+		endIso = toIso(dateStr, endTimeStr);
 	} else if (dateStr && durationString) {
 		const dur = parseDuration(durationString);
 		if (dur == null) {
@@ -395,10 +456,17 @@ timeEntriesRouter.post("/:workspaceId/time-entries/manual", async (c) => {
 		}
 		durationSeconds = dur;
 		// default: end now on given date (approx)
-		const end = new Date(`${dateStr}T23:59:59.000Z`);
-		endIso = end.toISOString();
-		const start = new Date(end.getTime() - dur * 1000);
-		startIso = start.toISOString();
+		// If date is today, use current time, else use end of day
+		const today = new Date().toISOString().slice(0, 10);
+		if (dateStr === today) {
+			const end = new Date();
+			endIso = end.toISOString();
+			startIso = new Date(end.getTime() - dur * 1000).toISOString();
+		} else {
+			const end = new Date(`${dateStr}T23:59:59.000Z`);
+			endIso = end.toISOString();
+			startIso = new Date(end.getTime() - dur * 1000).toISOString();
+		}
 	} else {
 		return c.json({ error: "Provide date with startTime/endTime or durationString" }, 400);
 	}
@@ -473,8 +541,6 @@ timeEntriesRouter.put("/:workspaceId/time-entries/:id", async (c) => {
 	const allowed = {
 		description: "description",
 		projectId: "project_id",
-		startTime: "start_time",
-		endTime: "end_time",
 		status: "status",
 		duration: "duration",
 	};
@@ -484,6 +550,61 @@ timeEntriesRouter.put("/:workspaceId/time-entries/:id", async (c) => {
 			values.push(body[k]);
 		}
 	}
+
+	// Handle start/end time updates with server-side duration recomputation
+	const hasStart = body.startTime !== undefined;
+	const hasEnd = body.endTime !== undefined;
+
+	if (hasStart || hasEnd) {
+		const current = await c.env.DB.prepare(
+			`SELECT start_time as startTime, end_time as endTime
+       FROM time_entries WHERE id = ? AND workspace_id = ?`
+		)
+			.bind(id, workspaceId)
+			.first<{ startTime: string; endTime: string | null }>();
+
+		if (!current) {
+			return c.json({ error: "Not found" }, 404);
+		}
+
+		// Prefer new values from body, fall back to existing
+		const startDate = hasStart ? new Date(body.startTime) : new Date(current.startTime);
+		const endDate = hasEnd
+			? body.endTime
+				? new Date(body.endTime)
+				: null
+			: current.endTime
+				? new Date(current.endTime)
+				: null;
+
+		if (!Number.isFinite(startDate.getTime())) {
+			return c.json({ error: "Invalid startTime" }, 400);
+		}
+		if (endDate && !Number.isFinite(endDate.getTime())) {
+			return c.json({ error: "Invalid endTime" }, 400);
+		}
+
+		// If we have both start and end, ensure ordering and recompute duration
+		if (endDate) {
+			if (endDate.getTime() <= startDate.getTime()) {
+				return c.json({ error: "endTime must be after startTime" }, 400);
+			}
+		}
+
+		// Apply start/end updates
+		fields.push("start_time = ?");
+		values.push(startDate.toISOString());
+
+		if (endDate) {
+			fields.push("end_time = ?");
+			values.push(endDate.toISOString());
+
+			const dur = Math.floor((endDate.getTime() - startDate.getTime()) / 1000);
+			fields.push("duration = ?", "duration_seconds = ?");
+			values.push(dur, dur);
+		}
+	}
+
 	fields.push("updated_at = ?");
 	values.push(now);
 	values.push(id, workspaceId);

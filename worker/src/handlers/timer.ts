@@ -18,7 +18,7 @@ timerRouter.get("/:workspaceId/timer/current", async (c) => {
 		.bind(workspaceId, workspaceId, nowIso)
 		.run();
 	const { results } = await c.env.DB.prepare(
-		`SELECT id, start_time as startTime, description, project_id as projectId, tags, is_billable as isBillable
+		`SELECT id, start_time as startTime, description, project_id as projectId, tags, is_billable as isBillable, COALESCE(break_duration, 0) as breakDuration
        FROM time_entries
        WHERE workspace_id = ? AND user_id = ? AND status = 'active'
        ORDER BY created_at DESC LIMIT 1`
@@ -44,7 +44,14 @@ timerRouter.post("/:workspaceId/timer/start", async (c) => {
 	const taskId: string | null = body?.taskId ?? null;
 	const tags: string[] = Array.isArray(body?.tags) ? body.tags : [];
 	const isBillable: boolean = body?.isBillable ?? true;
-	const now = new Date().toISOString();
+	// Use client-provided start time if valid, otherwise server time
+	let now = new Date().toISOString();
+	if (body?.startedAt) {
+		const clientDate = new Date(body.startedAt);
+		if (Number.isFinite(clientDate.getTime())) {
+			now = clientDate.toISOString();
+		}
+	}
 	const id = crypto.randomUUID();
 	// Ensure workspace exists
 	await c.env.DB.prepare(
@@ -143,7 +150,15 @@ timerRouter.post("/:workspaceId/timer/resume", async (c) => {
 timerRouter.post("/:workspaceId/timer/stop", async (c) => {
 	const user = c.get("user") as { id: string } | undefined;
 	const { workspaceId } = c.req.param();
-	const now = new Date();
+	const body = await c.req.json().catch(() => ({}));
+	// Use client-provided end time if valid, otherwise server time
+	let now = new Date();
+	if (body?.endedAt) {
+		const clientDate = new Date(body.endedAt);
+		if (Number.isFinite(clientDate.getTime())) {
+			now = clientDate;
+		}
+	}
 	const nowIso = now.toISOString();
 	// Ensure workspace exists
 	await c.env.DB.prepare(
