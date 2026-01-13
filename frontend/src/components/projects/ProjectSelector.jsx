@@ -1,130 +1,238 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { Search, Plus, X } from "lucide-react";
 import { projectService } from "../../services/projectService";
 import { clientService } from "../../services/clientService";
 import { DEFAULT_WORKSPACE_ID } from "../../utils/constants";
-import { Button } from "../ui/button";
+import { cn } from "../../lib/utils";
 
 export default function ProjectSelector({ value, onChange }) {
-	const [projects, setProjects] = useState([]);
 	const [open, setOpen] = useState(false);
-	const [query, setQuery] = useState("");
-	const [showCreate, setShowCreate] = useState(false);
-	const [newProjectName, setNewProjectName] = useState("");
+	const [search, setSearch] = useState("");
+	const [projects, setProjects] = useState([]);
 	const [clients, setClients] = useState([]);
+	const [highlighted, setHighlighted] = useState(0);
+	const [creating, setCreating] = useState(false);
+	const [newName, setNewName] = useState("");
 	const [clientQuery, setClientQuery] = useState("");
-	const [selectedClientId, setSelectedClientId] = useState(null);
-	const containerRef = useRef(null);
+
+	const ref = useRef(null);
+	const inputRef = useRef(null);
+
+	/* ---------------- data ---------------- */
 
 	useEffect(() => {
-		projectService.list(DEFAULT_WORKSPACE_ID).then((res) => {
-			setProjects(res?.projects || []);
-		}).catch(() => {});
-		clientService.list(DEFAULT_WORKSPACE_ID).then((res) => {
-			setClients(res?.clients || []);
-		}).catch(() => {});
-		function onDoc(e) {
-			if (!containerRef.current) return;
-			if (!containerRef.current.contains(e.target)) setOpen(false);
-		}
-		document.addEventListener("mousedown", onDoc);
-		return () => document.removeEventListener("mousedown", onDoc);
+		projectService.list(DEFAULT_WORKSPACE_ID).then(r => {
+			setProjects(r?.projects || []);
+		});
+		clientService.list(DEFAULT_WORKSPACE_ID).then(r => {
+			setClients(r?.clients || []);
+		});
 	}, []);
 
+	const selected = projects.find(p => p.id === value) || null;
+
 	const filtered = useMemo(() => {
-		const q = query.trim().toLowerCase();
-		if (!q) return projects;
-		return projects.filter((p) => p.name.toLowerCase().includes(q));
-	}, [projects, query]);
+		const q = search.toLowerCase();
+		return projects.filter(p =>
+			p.name.toLowerCase().includes(q) ||
+			p.clientName?.toLowerCase().includes(q)
+		);
+	}, [projects, search]);
 
-	const selected = projects.find((p) => p.id === value) || null;
+	/* ---------------- behavior ---------------- */
+	useEffect(() => {
+		if (open && inputRef.current) inputRef.current.focus();
+	}, [open]);
 
-	const filteredClients = useMemo(() => {
-		const q = clientQuery.trim().toLowerCase();
-		if (!q) return clients;
-		return clients.filter((c) => c.name.toLowerCase().includes(q));
-	}, [clients, clientQuery]);
+	useEffect(() => {
+		const close = e => ref.current && !ref.current.contains(e.target) && setOpen(false);
+		document.addEventListener("mousedown", close);
+		return () => document.removeEventListener("mousedown", close);
+	}, []);
 
-	const onCreateNew = async () => {
-		if (!newProjectName || newProjectName.trim().length === 0) return;
-		let clientId = selectedClientId;
-		let clientName = null;
-		if (!clientId && clientQuery.trim()) {
-			const createdClient = await clientService.create(DEFAULT_WORKSPACE_ID, { name: clientQuery.trim() });
-			clientId = createdClient.id;
-			clientName = createdClient.name;
-			setClients((prev) => [...prev, createdClient]);
+	const onKeyDown = e => {
+		if (!open) {
+			if (e.key === "Enter" || e.key === " ") {
+				setOpen(true);
+				e.preventDefault();
+			}
+			return;
 		}
-		const created = await projectService.create(DEFAULT_WORKSPACE_ID, { name: newProjectName.trim(), clientId, clientName });
-		setProjects((prev) => [{ id: created.id, name: created.name, color: created.color, clientId: created.clientId, clientName: created.clientName }, ...prev ]);
-		onChange?.(created.id);
-		setShowCreate(false);
+
+		// Items: "No project" (index 0), then filtered projects
+		const maxIndex = filtered.length;
+
+		if (e.key === "ArrowDown") {
+			e.preventDefault();
+			setHighlighted(h => Math.min(h + 1, maxIndex));
+		}
+		if (e.key === "ArrowUp") {
+			e.preventDefault();
+			setHighlighted(h => Math.max(h - 1, 0));
+		}
+		if (e.key === "Enter") {
+			e.preventDefault();
+			if (highlighted === 0) {
+				select({ id: null });
+			} else if (highlighted <= filtered.length) {
+				select(filtered[highlighted - 1]);
+			}
+		}
+		if (e.key === "Escape") setOpen(false);
+	};
+
+	const select = p => {
+		onChange(p.id);
 		setOpen(false);
-		setNewProjectName("");
-		setSelectedClientId(null);
+		setSearch("");
+		setHighlighted(0);
+	};
+
+	const createProject = async () => {
+		if (!newName.trim()) return;
+
+		let clientId = null;
+		if (clientQuery.trim()) {
+			const c = await clientService.create(DEFAULT_WORKSPACE_ID, { name: clientQuery });
+			clientId = c.id;
+			setClients(prev => [...prev, c]);
+		}
+
+		const p = await projectService.create(DEFAULT_WORKSPACE_ID, {
+			name: newName.trim(),
+			clientId
+		});
+
+		setProjects(prev => [p, ...prev]);
+		onChange(p.id);
+		setCreating(false);
+		setOpen(false);
+		setNewName("");
 		setClientQuery("");
 	};
 
+	/* ---------------- UI ---------------- */
+
 	return (
-		<div className="relative" ref={containerRef}>
-			<Button variant="outline" type="button" onClick={() => setOpen((v) => !v)}>
+		<div ref={ref} className="relative w-full" onKeyDown={onKeyDown}>
+			<div
+				role="button"
+				tabIndex={0}
+				onClick={() => setOpen(o => !o)}
+				className={cn(
+					"w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm cursor-pointer",
+					"border border-transparent hover:border-gray-300 transition-colors group",
+					selected ? "text-gray-800" : "text-gray-400"
+				)}
+			>
 				{selected ? (
-					<span className="inline-flex items-center gap-2">
-						<span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: selected.color || "#3B82F6" }} />
-						{selected.name}
-					</span>
-				) : "Project"}
-			</Button>
+					<>
+						<span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: selected.color || "#03a9f4" }} />
+						<span className="truncate font-medium flex-1" style={{ color: selected.color || "#03a9f4" }}>
+							{selected.name}
+						</span>
+						<X
+							className="h-3.5 w-3.5 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+							onClick={e => {
+								e.stopPropagation();
+								onChange(null);
+							}}
+						/>
+					</>
+				) : (
+					<>
+						<Plus className="h-4 w-4 text-sky-500" />
+						<span className="text-sky-500 font-medium whitespace-nowrap">Project</span>
+					</>
+				)}
+			</div>
+
 			{open && (
-				<div className="absolute z-20 mt-2 w-80 rounded-md border bg-white shadow">
-					{!showCreate ? (
+				<div className="absolute left-0 mt-1 w-72 bg-white border border-gray-200 rounded shadow-xl z-[100] overflow-hidden flex flex-col">
+					{!creating ? (
 						<>
-							<div className="p-2">
-								<input
-									className="w-full h-9 px-2 border rounded"
-									placeholder="Search Project or Client"
-									value={query}
-									onChange={(e) => setQuery(e.target.value)}
-								/>
+							<div className="p-2 border-b border-gray-100">
+								<div className="relative">
+									<Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
+									<input
+										ref={inputRef}
+										value={search}
+										onChange={e => setSearch(e.target.value)}
+										placeholder="Find project…"
+										className="w-full pl-9 pr-3 py-2 text-sm border-none focus:ring-0 outline-none"
+									/>
+								</div>
 							</div>
-							<div className="max-h-72 overflow-auto">
-								{filtered.map((p) => (
+
+							<div className="overflow-y-auto max-h-60">
+								{/* "No project" option */}
+								<button
+									onClick={() => select({ id: null })}
+									className={cn(
+										"w-full px-3 py-2.5 flex items-center gap-2 text-sm text-left border-b border-gray-50",
+										highlighted === 0 && "bg-gray-50"
+									)}
+								>
+									<span className="w-2.5 h-2.5 rounded-full border border-gray-300" />
+									<span className="text-gray-500 italic">No project</span>
+								</button>
+
+								{filtered.map((p, i) => (
 									<button
 										key={p.id}
-										className="w-full text-left px-3 py-2 hover:bg-accent flex items-center justify-between"
-										onClick={() => {
-											onChange?.(p.id);
-											setOpen(false);
-										}}
+										onClick={() => select(p)}
+										className={cn(
+											"w-full px-3 py-2.5 flex items-center gap-2 text-sm text-left transition-colors",
+											highlighted === i + 1 && "bg-gray-50"
+										)}
 									>
-										<span>{p.name}</span>
-										{p.clientName && <span className="text-xs text-muted-foreground">{p.clientName}</span>}
+										<span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: p.color || "#03a9f4" }} />
+										<div className="truncate flex-1">
+											<div className="font-medium text-gray-700">{p.name}</div>
+											{p.clientName && (
+												<div className="text-[11px] text-gray-400 uppercase tracking-wider">{p.clientName}</div>
+											)}
+										</div>
 									</button>
 								))}
-								{filtered.length === 0 && <div className="px-3 py-2 text-sm text-muted-foreground">No projects yet</div>}
-							</div>
-							<div className="p-2 border-t">
-								<Button variant="secondary" className="w-full" onClick={() => setShowCreate(true)}>Create new Project</Button>
-							</div>
-						</>
-					) : (
-						<div className="p-3 space-y-3">
-							<input className="w-full h-9 px-2 border rounded" placeholder="Enter Project name" value={newProjectName} onChange={(e) => setNewProjectName(e.target.value)} />
-							<div>
-								<div className="text-xs text-muted-foreground mb-1">Client</div>
-								<input className="w-full h-9 px-2 border rounded" placeholder="Select or type client" value={clientQuery} onChange={(e) => { setClientQuery(e.target.value); setSelectedClientId(null); }} />
-								{clientQuery && (
-									<div className="max-h-40 overflow-auto border rounded mt-1">
-										{filteredClients.map((c) => (
-											<button key={c.id} className="w-full text-left px-3 py-2 hover:bg-accent" onClick={() => { setSelectedClientId(c.id); setClientQuery(c.name); }}>
-												{c.name}
-											</button>
-										))}
+
+								{filtered.length === 0 && search && (
+									<div className="px-3 py-4 text-sm text-gray-400 text-center">
+										No project found
 									</div>
 								)}
 							</div>
-							<div className="flex justify-end gap-2">
-								<Button variant="ghost" onClick={() => setShowCreate(false)}>Cancel</Button>
-								<Button onClick={onCreateNew}>Create</Button>
+
+							<button
+								className="px-3 py-3 text-sm text-sky-600 hover:bg-sky-50 flex items-center gap-2 border-t"
+								onClick={() => setCreating(true)}
+							>
+								<Plus className="h-4 w-4" /> Add new project
+							</button>
+						</>
+					) : (
+						<div className="p-4 space-y-3 bg-gray-50">
+							<div className="text-xs font-semibold text-gray-400 uppercase">Create new project</div>
+							<input
+								className="w-full px-3 py-2 border border-gray-200 rounded text-sm focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none"
+								placeholder="Project name"
+								value={newName}
+								onChange={e => setNewName(e.target.value)}
+								autoFocus
+							/>
+							<input
+								className="w-full px-3 py-2 border border-gray-200 rounded text-sm focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none"
+								placeholder="Client (optional)"
+								value={clientQuery}
+								onChange={e => setClientQuery(e.target.value)}
+							/>
+							<div className="flex justify-end gap-3 pt-2">
+								<button className="text-sm text-gray-500 hover:text-gray-700" onClick={() => setCreating(false)}>
+									Cancel
+								</button>
+								<button className="text-sm font-semibold text-sky-600 hover:text-sky-800" onClick={createProject}>
+									Create
+								</button>
 							</div>
 						</div>
 					)}
@@ -133,5 +241,3 @@ export default function ProjectSelector({ value, onChange }) {
 		</div>
 	);
 }
-
-

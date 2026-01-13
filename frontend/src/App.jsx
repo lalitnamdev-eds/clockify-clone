@@ -2,7 +2,7 @@ import { useState } from "react";
 import TimerPage from "./pages/Timer.jsx";
 import Sidebar from "./components/layout/Sidebar.jsx";
 import Header from "./components/layout/Header.jsx";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { cn } from "./lib/utils";
 import CalendarPage from "./pages/Calendar.jsx";
 import DashboardPage from "./pages/Dashboard.jsx";
@@ -23,11 +23,15 @@ import SettingsPage from "./pages/Settings.jsx";
 
 export default function App() {
 	const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+	const location = useLocation();
+	const isCalendar = location.pathname.startsWith("/calendar");
+	const isTimerPage = location.pathname.startsWith("/time-tracker");
+	const isFullHeightPage = isCalendar || isTimerPage;
 
 	const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
 
 	return (
-		<div className="min-h-screen bg-gray-50 text-gray-900 flex overflow-hidden">
+		<div className="h-screen bg-gray-50 text-gray-900 flex overflow-hidden">
 			{/* Mobile Backdrop Overlay */}
 			{isSidebarOpen && (
 				<div
@@ -38,13 +42,19 @@ export default function App() {
 
 			<Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
 
-			<div className={cn(
-				"flex-1 flex min-w-0 flex-col transition-all duration-300 ease-in-out",
-				isSidebarOpen ? "md:ml-0" : "md:ml-0"
-				// Note: Sidebar will be fixed or absolute on mobile, and push/fixed based on state on desktop
-			)}>
+			<div
+				className={cn(
+					"flex-1 flex min-w-0 flex-col h-full overflow-hidden transition-all duration-300 ease-in-out",
+					isSidebarOpen ? "md:ml-0" : "md:ml-0"
+				)}
+			>
 				<Header toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
-				<main className="p-4 overflow-auto pb-[200px]">
+				<main
+					className={cn(
+						"flex-1 min-h-0",
+						isFullHeightPage ? "overflow-hidden" : "overflow-y-auto p-4 pb-20"
+					)}
+				>
 					<Routes>
 						<Route path="/" element={<Navigate to="/time-tracker" replace />} />
 						<Route path="/time-tracker" element={<TimerPage />} />

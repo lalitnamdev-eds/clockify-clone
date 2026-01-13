@@ -6,6 +6,7 @@ import { projectsRouter } from "./handlers/projects";
 import { timeEntriesRouter } from "./handlers/timeEntries";
 import { clientsRouter } from "./handlers/clients";
 import { tasksRouter } from "./handlers/tasks";
+import { tagsRouter } from "./handlers/tags";
 import { settingsRouter } from "./handlers/settings";
 import { userSettingsRouter } from "./handlers/userSettings";
 
@@ -21,6 +22,7 @@ app.route("/api/workspaces", projectsRouter);
 app.route("/api/workspaces", timeEntriesRouter);
 app.route("/api/workspaces", clientsRouter);
 app.route("/api/workspaces", tasksRouter);
+app.route("/api/workspaces", tagsRouter);
 app.route("/api/workspaces", settingsRouter);
 app.route("/api", userSettingsRouter);
 

@@ -1,21 +1,38 @@
 var __defProp = Object.defineProperty;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
+var __publicField = (obj, key, value) => {
+  __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
+  return value;
+};
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/node_modules/unenv/dist/runtime/_internal/utils.mjs
-// @__NO_SIDE_EFFECTS__
+// .wrangler/tmp/bundle-J1bpDp/strip-cf-connecting-ip-header.js
+function stripCfConnectingIPHeader(input, init) {
+  const request = new Request(input, init);
+  request.headers.delete("CF-Connecting-IP");
+  return request;
+}
+__name(stripCfConnectingIPHeader, "stripCfConnectingIPHeader");
+globalThis.fetch = new Proxy(globalThis.fetch, {
+  apply(target, thisArg, argArray) {
+    return Reflect.apply(target, thisArg, [
+      stripCfConnectingIPHeader.apply(null, argArray)
+    ]);
+  }
+});
+
+// node_modules/unenv/dist/runtime/_internal/utils.mjs
 function createNotImplementedError(name) {
   return new Error(`[unenv] ${name} is not implemented yet!`);
 }
 __name(createNotImplementedError, "createNotImplementedError");
-// @__NO_SIDE_EFFECTS__
 function notImplemented(name) {
   const fn = /* @__PURE__ */ __name(() => {
-    throw /* @__PURE__ */ createNotImplementedError(name);
+    throw createNotImplementedError(name);
   }, "fn");
   return Object.assign(fn, { __unenv__: true });
 }
 __name(notImplemented, "notImplemented");
-// @__NO_SIDE_EFFECTS__
 function notImplementedClass(name) {
   return class {
     __unenv__ = true;
@@ -26,7 +43,7 @@ function notImplementedClass(name) {
 }
 __name(notImplementedClass, "notImplementedClass");
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/node_modules/unenv/dist/runtime/node/internal/perf_hooks/performance.mjs
+// node_modules/unenv/dist/runtime/node/internal/perf_hooks/performance.mjs
 var _timeOrigin = globalThis.performance?.timeOrigin ?? Date.now();
 var _performanceNow = globalThis.performance?.now ? globalThis.performance.now.bind(globalThis.performance) : () => Date.now() - _timeOrigin;
 var nodeTiming = {
@@ -52,9 +69,6 @@ var nodeTiming = {
   }
 };
 var PerformanceEntry = class {
-  static {
-    __name(this, "PerformanceEntry");
-  }
   __unenv__ = true;
   detail;
   entryType = "event";
@@ -78,10 +92,8 @@ var PerformanceEntry = class {
     };
   }
 };
-var PerformanceMark = class PerformanceMark2 extends PerformanceEntry {
-  static {
-    __name(this, "PerformanceMark");
-  }
+__name(PerformanceEntry, "PerformanceEntry");
+var PerformanceMark = /* @__PURE__ */ __name(class PerformanceMark2 extends PerformanceEntry {
   entryType = "mark";
   constructor() {
     super(...arguments);
@@ -89,17 +101,12 @@ var PerformanceMark = class PerformanceMark2 extends PerformanceEntry {
   get duration() {
     return 0;
   }
-};
+}, "PerformanceMark");
 var PerformanceMeasure = class extends PerformanceEntry {
-  static {
-    __name(this, "PerformanceMeasure");
-  }
   entryType = "measure";
 };
+__name(PerformanceMeasure, "PerformanceMeasure");
 var PerformanceResourceTiming = class extends PerformanceEntry {
-  static {
-    __name(this, "PerformanceResourceTiming");
-  }
   entryType = "resource";
   serverTiming = [];
   connectEnd = 0;
@@ -123,10 +130,8 @@ var PerformanceResourceTiming = class extends PerformanceEntry {
   workerStart = 0;
   responseStatus = 0;
 };
+__name(PerformanceResourceTiming, "PerformanceResourceTiming");
 var PerformanceObserverEntryList = class {
-  static {
-    __name(this, "PerformanceObserverEntryList");
-  }
   __unenv__ = true;
   getEntries() {
     return [];
@@ -138,10 +143,8 @@ var PerformanceObserverEntryList = class {
     return [];
   }
 };
+__name(PerformanceObserverEntryList, "PerformanceObserverEntryList");
 var Performance = class {
-  static {
-    __name(this, "Performance");
-  }
   __unenv__ = true;
   timeOrigin = _timeOrigin;
   eventCounts = /* @__PURE__ */ new Map();
@@ -227,12 +230,9 @@ var Performance = class {
     return this;
   }
 };
+__name(Performance, "Performance");
 var PerformanceObserver = class {
-  static {
-    __name(this, "PerformanceObserver");
-  }
   __unenv__ = true;
-  static supportedEntryTypes = [];
   _callback = null;
   constructor(callback) {
     this._callback = callback;
@@ -262,9 +262,11 @@ var PerformanceObserver = class {
     return this;
   }
 };
+__name(PerformanceObserver, "PerformanceObserver");
+__publicField(PerformanceObserver, "supportedEntryTypes", []);
 var performance = globalThis.performance && "addEventListener" in globalThis.performance ? globalThis.performance : new Performance();
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/node_modules/@cloudflare/unenv-preset/dist/runtime/polyfill/performance.mjs
+// node_modules/@cloudflare/unenv-preset/dist/runtime/polyfill/performance.mjs
 globalThis.performance = performance;
 globalThis.Performance = Performance;
 globalThis.PerformanceEntry = PerformanceEntry;
@@ -274,14 +276,14 @@ globalThis.PerformanceObserver = PerformanceObserver;
 globalThis.PerformanceObserverEntryList = PerformanceObserverEntryList;
 globalThis.PerformanceResourceTiming = PerformanceResourceTiming;
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/node_modules/unenv/dist/runtime/node/console.mjs
+// node_modules/unenv/dist/runtime/node/console.mjs
 import { Writable } from "node:stream";
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/node_modules/unenv/dist/runtime/mock/noop.mjs
+// node_modules/unenv/dist/runtime/mock/noop.mjs
 var noop_default = Object.assign(() => {
 }, { __unenv__: true });
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/node_modules/unenv/dist/runtime/node/console.mjs
+// node_modules/unenv/dist/runtime/node/console.mjs
 var _console = globalThis.console;
 var _ignoreErrors = true;
 var _stderr = new Writable();
@@ -313,7 +315,7 @@ var _times = /* @__PURE__ */ new Map();
 var _stdoutErrorHandler = noop_default;
 var _stderrErrorHandler = noop_default;
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/node_modules/@cloudflare/unenv-preset/dist/runtime/node/console.mjs
+// node_modules/@cloudflare/unenv-preset/dist/runtime/node/console.mjs
 var workerdConsole = globalThis["console"];
 var {
   assert,
@@ -354,10 +356,10 @@ Object.assign(workerdConsole, {
 });
 var console_default = workerdConsole;
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/_virtual_unenv_global_polyfill-@cloudflare-unenv-preset-node-console
+// node_modules/wrangler/_virtual_unenv_global_polyfill-@cloudflare-unenv-preset-node-console
 globalThis.console = console_default;
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/node_modules/unenv/dist/runtime/node/internal/process/hrtime.mjs
+// node_modules/unenv/dist/runtime/node/internal/process/hrtime.mjs
 var hrtime = /* @__PURE__ */ Object.assign(/* @__PURE__ */ __name(function hrtime2(startTime) {
   const now = Date.now();
   const seconds = Math.trunc(now / 1e3);
@@ -376,36 +378,32 @@ var hrtime = /* @__PURE__ */ Object.assign(/* @__PURE__ */ __name(function hrtim
   return BigInt(Date.now() * 1e6);
 }, "bigint") });
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/node_modules/unenv/dist/runtime/node/internal/process/process.mjs
+// node_modules/unenv/dist/runtime/node/internal/process/process.mjs
 import { EventEmitter } from "node:events";
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/node_modules/unenv/dist/runtime/node/internal/tty/read-stream.mjs
-var ReadStream = class {
-  static {
-    __name(this, "ReadStream");
-  }
+// node_modules/unenv/dist/runtime/node/internal/tty/read-stream.mjs
+import { Socket } from "node:net";
+var ReadStream = class extends Socket {
   fd;
-  isRaw = false;
-  isTTY = false;
   constructor(fd) {
+    super();
     this.fd = fd;
   }
+  isRaw = false;
   setRawMode(mode) {
     this.isRaw = mode;
     return this;
   }
-};
-
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/node_modules/unenv/dist/runtime/node/internal/tty/write-stream.mjs
-var WriteStream = class {
-  static {
-    __name(this, "WriteStream");
-  }
-  fd;
-  columns = 80;
-  rows = 24;
   isTTY = false;
+};
+__name(ReadStream, "ReadStream");
+
+// node_modules/unenv/dist/runtime/node/internal/tty/write-stream.mjs
+import { Socket as Socket2 } from "node:net";
+var WriteStream = class extends Socket2 {
+  fd;
   constructor(fd) {
+    super();
     this.fd = fd;
   }
   clearLine(dir3, callback) {
@@ -433,27 +431,14 @@ var WriteStream = class {
   getWindowSize() {
     return [this.columns, this.rows];
   }
-  write(str, encoding, cb) {
-    if (str instanceof Uint8Array) {
-      str = new TextDecoder().decode(str);
-    }
-    try {
-      console.log(str);
-    } catch {
-    }
-    cb && typeof cb === "function" && cb();
-    return false;
-  }
+  columns = 80;
+  rows = 24;
+  isTTY = false;
 };
+__name(WriteStream, "WriteStream");
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/node_modules/unenv/dist/runtime/node/internal/process/node-version.mjs
-var NODE_VERSION = "22.14.0";
-
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/node_modules/unenv/dist/runtime/node/internal/process/process.mjs
-var Process = class _Process extends EventEmitter {
-  static {
-    __name(this, "Process");
-  }
+// node_modules/unenv/dist/runtime/node/internal/process/process.mjs
+var Process = class extends EventEmitter {
   env;
   hrtime;
   nextTick;
@@ -462,14 +447,13 @@ var Process = class _Process extends EventEmitter {
     this.env = impl.env;
     this.hrtime = impl.hrtime;
     this.nextTick = impl.nextTick;
-    for (const prop of [...Object.getOwnPropertyNames(_Process.prototype), ...Object.getOwnPropertyNames(EventEmitter.prototype)]) {
+    for (const prop of [...Object.getOwnPropertyNames(Process.prototype), ...Object.getOwnPropertyNames(EventEmitter.prototype)]) {
       const value = this[prop];
       if (typeof value === "function") {
         this[prop] = value.bind(this);
       }
     }
   }
-  // --- event emitter ---
   emitWarning(warning, type, code) {
     console.warn(`${code ? `[${code}] ` : ""}${type ? `${type}: ` : ""}${warning}`);
   }
@@ -479,7 +463,6 @@ var Process = class _Process extends EventEmitter {
   listeners(eventName) {
     return super.listeners(eventName);
   }
-  // --- stdio (lazy initializers) ---
   #stdin;
   #stdout;
   #stderr;
@@ -492,7 +475,6 @@ var Process = class _Process extends EventEmitter {
   get stderr() {
     return this.#stderr ??= new WriteStream(2);
   }
-  // --- cwd ---
   #cwd = "/";
   chdir(cwd2) {
     this.#cwd = cwd2;
@@ -500,7 +482,6 @@ var Process = class _Process extends EventEmitter {
   cwd() {
     return this.#cwd;
   }
-  // --- dummy props and getters ---
   arch = "";
   platform = "";
   argv = [];
@@ -511,10 +492,10 @@ var Process = class _Process extends EventEmitter {
   pid = 200;
   ppid = 100;
   get version() {
-    return `v${NODE_VERSION}`;
+    return "";
   }
   get versions() {
-    return { node: NODE_VERSION };
+    return {};
   }
   get allowedNodeEnvironmentFlags() {
     return /* @__PURE__ */ new Set();
@@ -558,12 +539,10 @@ var Process = class _Process extends EventEmitter {
   resourceUsage() {
     return {};
   }
-  // --- noop methods ---
   ref() {
   }
   unref() {
   }
-  // --- unimplemented methods ---
   umask() {
     throw createNotImplementedError("process.umask");
   }
@@ -618,7 +597,6 @@ var Process = class _Process extends EventEmitter {
   binding() {
     throw createNotImplementedError("process.binding");
   }
-  // --- attached interfaces ---
   permission = { has: /* @__PURE__ */ notImplemented("process.permission.has") };
   report = {
     directory: "",
@@ -642,11 +620,9 @@ var Process = class _Process extends EventEmitter {
     external: 0,
     heapTotal: 0,
     heapUsed: 0
-  }), { rss: /* @__PURE__ */ __name(() => 0, "rss") });
-  // --- undefined props ---
+  }), { rss: () => 0 });
   mainModule = void 0;
   domain = void 0;
-  // optional
   send = void 0;
   exitCode = void 0;
   channel = void 0;
@@ -660,7 +636,6 @@ var Process = class _Process extends EventEmitter {
   setgid = void 0;
   setgroups = void 0;
   setuid = void 0;
-  // internals
   _events = void 0;
   _eventsCount = void 0;
   _exiting = void 0;
@@ -683,153 +658,124 @@ var Process = class _Process extends EventEmitter {
   _send = void 0;
   _linkedBinding = void 0;
 };
+__name(Process, "Process");
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/node_modules/@cloudflare/unenv-preset/dist/runtime/node/process.mjs
+// node_modules/@cloudflare/unenv-preset/dist/runtime/node/process.mjs
 var globalProcess = globalThis["process"];
 var getBuiltinModule = globalProcess.getBuiltinModule;
-var workerdProcess = getBuiltinModule("node:process");
-var isWorkerdProcessV2 = globalThis.Cloudflare.compatibilityFlags.enable_nodejs_process_v2;
+var { exit, platform, nextTick } = getBuiltinModule(
+  "node:process"
+);
 var unenvProcess = new Process({
   env: globalProcess.env,
-  // `hrtime` is only available from workerd process v2
-  hrtime: isWorkerdProcessV2 ? workerdProcess.hrtime : hrtime,
-  // `nextTick` is available from workerd process v1
-  nextTick: workerdProcess.nextTick
-});
-var { exit, features, platform } = workerdProcess;
-var {
-  // Always implemented by workerd
-  env,
-  // Only implemented in workerd v2
-  hrtime: hrtime3,
-  // Always implemented by workerd
+  hrtime,
   nextTick
-} = unenvProcess;
+});
 var {
-  _channel,
-  _disconnect,
-  _events,
-  _eventsCount,
-  _handleQueue,
-  _maxListeners,
-  _pendingMessage,
-  _send,
-  assert: assert2,
-  disconnect,
-  mainModule
-} = unenvProcess;
-var {
-  // @ts-expect-error `_debugEnd` is missing typings
-  _debugEnd,
-  // @ts-expect-error `_debugProcess` is missing typings
-  _debugProcess,
-  // @ts-expect-error `_exiting` is missing typings
-  _exiting,
-  // @ts-expect-error `_fatalException` is missing typings
-  _fatalException,
-  // @ts-expect-error `_getActiveHandles` is missing typings
-  _getActiveHandles,
-  // @ts-expect-error `_getActiveRequests` is missing typings
-  _getActiveRequests,
-  // @ts-expect-error `_kill` is missing typings
-  _kill,
-  // @ts-expect-error `_linkedBinding` is missing typings
-  _linkedBinding,
-  // @ts-expect-error `_preload_modules` is missing typings
-  _preload_modules,
-  // @ts-expect-error `_rawDebug` is missing typings
-  _rawDebug,
-  // @ts-expect-error `_startProfilerIdleNotifier` is missing typings
-  _startProfilerIdleNotifier,
-  // @ts-expect-error `_stopProfilerIdleNotifier` is missing typings
-  _stopProfilerIdleNotifier,
-  // @ts-expect-error `_tickCallback` is missing typings
-  _tickCallback,
   abort,
   addListener,
   allowedNodeEnvironmentFlags,
+  hasUncaughtExceptionCaptureCallback,
+  setUncaughtExceptionCaptureCallback,
+  loadEnvFile,
+  sourceMapsEnabled,
   arch,
   argv,
   argv0,
-  availableMemory,
-  // @ts-expect-error `binding` is missing typings
-  binding,
-  channel,
   chdir,
   config,
   connected,
   constrainedMemory,
+  availableMemory,
   cpuUsage,
   cwd,
   debugPort,
   dlopen,
-  // @ts-expect-error `domain` is missing typings
-  domain,
+  disconnect,
   emit,
   emitWarning,
+  env,
   eventNames,
   execArgv,
   execPath,
-  exitCode,
   finalization,
+  features,
   getActiveResourcesInfo,
-  getegid,
-  geteuid,
-  getgid,
-  getgroups,
   getMaxListeners,
-  getuid,
-  hasUncaughtExceptionCaptureCallback,
-  // @ts-expect-error `initgroups` is missing typings
-  initgroups,
+  hrtime: hrtime3,
   kill,
-  listenerCount,
   listeners,
-  loadEnvFile,
+  listenerCount,
   memoryUsage,
-  // @ts-expect-error `moduleLoadList` is missing typings
-  moduleLoadList,
-  off,
   on,
+  off,
   once,
-  // @ts-expect-error `openStdin` is missing typings
-  openStdin,
-  permission,
   pid,
   ppid,
   prependListener,
   prependOnceListener,
   rawListeners,
-  // @ts-expect-error `reallyExit` is missing typings
-  reallyExit,
-  ref,
   release,
   removeAllListeners,
   removeListener,
   report,
   resourceUsage,
+  setMaxListeners,
+  setSourceMapsEnabled,
+  stderr,
+  stdin,
+  stdout,
+  title,
+  throwDeprecation,
+  traceDeprecation,
+  umask,
+  uptime,
+  version,
+  versions,
+  domain,
+  initgroups,
+  moduleLoadList,
+  reallyExit,
+  openStdin,
+  assert: assert2,
+  binding,
   send,
+  exitCode,
+  channel,
+  getegid,
+  geteuid,
+  getgid,
+  getgroups,
+  getuid,
   setegid,
   seteuid,
   setgid,
   setgroups,
-  setMaxListeners,
-  setSourceMapsEnabled,
   setuid,
-  setUncaughtExceptionCaptureCallback,
-  sourceMapsEnabled,
-  stderr,
-  stdin,
-  stdout,
-  throwDeprecation,
-  title,
-  traceDeprecation,
-  umask,
-  unref,
-  uptime,
-  version,
-  versions
-} = isWorkerdProcessV2 ? workerdProcess : unenvProcess;
+  permission,
+  mainModule,
+  _events,
+  _eventsCount,
+  _exiting,
+  _maxListeners,
+  _debugEnd,
+  _debugProcess,
+  _fatalException,
+  _getActiveHandles,
+  _getActiveRequests,
+  _kill,
+  _preload_modules,
+  _rawDebug,
+  _startProfilerIdleNotifier,
+  _stopProfilerIdleNotifier,
+  _tickCallback,
+  _disconnect,
+  _handleQueue,
+  _pendingMessage,
+  _channel,
+  _send,
+  _linkedBinding
+} = unenvProcess;
 var _process = {
   abort,
   addListener,
@@ -942,7 +888,7 @@ var _process = {
 };
 var process_default = _process;
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/_virtual_unenv_global_polyfill-@cloudflare-unenv-preset-node-process
+// node_modules/wrangler/_virtual_unenv_global_polyfill-@cloudflare-unenv-preset-node-process
 globalThis.process = process_default;
 
 // node_modules/hono/dist/compose.js
@@ -1268,10 +1214,7 @@ var decodeURIComponent_ = decodeURIComponent;
 
 // node_modules/hono/dist/request.js
 var tryDecodeURIComponent = /* @__PURE__ */ __name((str) => tryDecode(str, decodeURIComponent_), "tryDecodeURIComponent");
-var HonoRequest = class {
-  static {
-    __name(this, "HonoRequest");
-  }
+var HonoRequest = /* @__PURE__ */ __name(class {
   raw;
   #validatedData;
   #matchResult;
@@ -1325,7 +1268,7 @@ var HonoRequest = class {
   async parseBody(options) {
     return this.bodyCache.parsedBody ??= await parseBody(this, options);
   }
-  #cachedBody = /* @__PURE__ */ __name((key) => {
+  #cachedBody = (key) => {
     const { bodyCache, raw: raw2 } = this;
     const cachedBody = bodyCache[key];
     if (cachedBody) {
@@ -1341,7 +1284,7 @@ var HonoRequest = class {
       });
     }
     return bodyCache[key] = raw2[key]();
-  }, "#cachedBody");
+  };
   json() {
     return this.#cachedBody("text").then((text) => JSON.parse(text));
   }
@@ -1378,7 +1321,7 @@ var HonoRequest = class {
   get routePath() {
     return this.#matchResult[0].map(([[, route]]) => route)[this.routeIndex].path;
   }
-};
+}, "HonoRequest");
 
 // node_modules/hono/dist/utils/html.js
 var HtmlEscapedCallbackPhase = {
@@ -1430,10 +1373,7 @@ var setDefaultContentType = /* @__PURE__ */ __name((contentType, headers) => {
     ...headers
   };
 }, "setDefaultContentType");
-var Context = class {
-  static {
-    __name(this, "Context");
-  }
+var Context = /* @__PURE__ */ __name(class {
   #rawRequest;
   #req;
   env = {};
@@ -1503,16 +1443,16 @@ var Context = class {
     this.#res = _res;
     this.finalized = true;
   }
-  render = /* @__PURE__ */ __name((...args) => {
+  render = (...args) => {
     this.#renderer ??= (content) => this.html(content);
     return this.#renderer(...args);
-  }, "render");
-  setLayout = /* @__PURE__ */ __name((layout) => this.#layout = layout, "setLayout");
-  getLayout = /* @__PURE__ */ __name(() => this.#layout, "getLayout");
-  setRenderer = /* @__PURE__ */ __name((renderer) => {
+  };
+  setLayout = (layout) => this.#layout = layout;
+  getLayout = () => this.#layout;
+  setRenderer = (renderer) => {
     this.#renderer = renderer;
-  }, "setRenderer");
-  header = /* @__PURE__ */ __name((name, value, options) => {
+  };
+  header = (name, value, options) => {
     if (this.finalized) {
       this.#res = new Response(this.#res.body, this.#res);
     }
@@ -1524,17 +1464,17 @@ var Context = class {
     } else {
       headers.set(name, value);
     }
-  }, "header");
-  status = /* @__PURE__ */ __name((status) => {
+  };
+  status = (status) => {
     this.#status = status;
-  }, "status");
-  set = /* @__PURE__ */ __name((key, value) => {
+  };
+  set = (key, value) => {
     this.#var ??= /* @__PURE__ */ new Map();
     this.#var.set(key, value);
-  }, "set");
-  get = /* @__PURE__ */ __name((key) => {
+  };
+  get = (key) => {
     return this.#var ? this.#var.get(key) : void 0;
-  }, "get");
+  };
   get var() {
     if (!this.#var) {
       return {};
@@ -1568,50 +1508,47 @@ var Context = class {
     const status = typeof arg === "number" ? arg : arg?.status ?? this.#status;
     return new Response(data, { status, headers: responseHeaders });
   }
-  newResponse = /* @__PURE__ */ __name((...args) => this.#newResponse(...args), "newResponse");
-  body = /* @__PURE__ */ __name((data, arg, headers) => this.#newResponse(data, arg, headers), "body");
-  text = /* @__PURE__ */ __name((text, arg, headers) => {
+  newResponse = (...args) => this.#newResponse(...args);
+  body = (data, arg, headers) => this.#newResponse(data, arg, headers);
+  text = (text, arg, headers) => {
     return !this.#preparedHeaders && !this.#status && !arg && !headers && !this.finalized ? new Response(text) : this.#newResponse(
       text,
       arg,
       setDefaultContentType(TEXT_PLAIN, headers)
     );
-  }, "text");
-  json = /* @__PURE__ */ __name((object, arg, headers) => {
+  };
+  json = (object, arg, headers) => {
     return this.#newResponse(
       JSON.stringify(object),
       arg,
       setDefaultContentType("application/json", headers)
     );
-  }, "json");
-  html = /* @__PURE__ */ __name((html, arg, headers) => {
+  };
+  html = (html, arg, headers) => {
     const res = /* @__PURE__ */ __name((html2) => this.#newResponse(html2, arg, setDefaultContentType("text/html; charset=UTF-8", headers)), "res");
     return typeof html === "object" ? resolveCallback(html, HtmlEscapedCallbackPhase.Stringify, false, {}).then(res) : res(html);
-  }, "html");
-  redirect = /* @__PURE__ */ __name((location, status) => {
+  };
+  redirect = (location, status) => {
     const locationString = String(location);
     this.header(
       "Location",
       !/[^\x00-\xFF]/.test(locationString) ? locationString : encodeURI(locationString)
     );
     return this.newResponse(null, status ?? 302);
-  }, "redirect");
-  notFound = /* @__PURE__ */ __name(() => {
+  };
+  notFound = () => {
     this.#notFoundHandler ??= () => new Response();
     return this.#notFoundHandler(this);
-  }, "notFound");
-};
+  };
+}, "Context");
 
 // node_modules/hono/dist/router.js
 var METHOD_NAME_ALL = "ALL";
 var METHOD_NAME_ALL_LOWERCASE = "all";
 var METHODS = ["get", "post", "put", "delete", "options", "patch"];
 var MESSAGE_MATCHER_IS_ALREADY_BUILT = "Can not add a route since the matcher is already built.";
-var UnsupportedPathError = class extends Error {
-  static {
-    __name(this, "UnsupportedPathError");
-  }
-};
+var UnsupportedPathError = /* @__PURE__ */ __name(class extends Error {
+}, "UnsupportedPathError");
 
 // node_modules/hono/dist/utils/constants.js
 var COMPOSED_HANDLER = "__COMPOSED_HANDLER";
@@ -1628,10 +1565,7 @@ var errorHandler = /* @__PURE__ */ __name((err, c) => {
   console.error(err);
   return c.text("Internal Server Error", 500);
 }, "errorHandler");
-var Hono = class {
-  static {
-    __name(this, "Hono");
-  }
+var Hono = /* @__PURE__ */ __name(class {
   get;
   post;
   put;
@@ -1719,14 +1653,14 @@ var Hono = class {
     subApp._basePath = mergePath(this._basePath, path);
     return subApp;
   }
-  onError = /* @__PURE__ */ __name((handler) => {
+  onError = (handler) => {
     this.errorHandler = handler;
     return this;
-  }, "onError");
-  notFound = /* @__PURE__ */ __name((handler) => {
+  };
+  notFound = (handler) => {
     this.#notFoundHandler = handler;
     return this;
-  }, "notFound");
+  };
   mount(path, applicationHandler, options) {
     let replaceRequest;
     let optionHandler;
@@ -1826,10 +1760,10 @@ var Hono = class {
       }
     })();
   }
-  fetch = /* @__PURE__ */ __name((request, ...rest) => {
+  fetch = (request, ...rest) => {
     return this.#dispatch(request, rest[1], rest[0], request.method);
-  }, "fetch");
-  request = /* @__PURE__ */ __name((input, requestInit, Env, executionCtx) => {
+  };
+  request = (input, requestInit, Env, executionCtx) => {
     if (input instanceof Request) {
       return this.fetch(requestInit ? new Request(input, requestInit) : input, Env, executionCtx);
     }
@@ -1842,13 +1776,13 @@ var Hono = class {
       Env,
       executionCtx
     );
-  }, "request");
-  fire = /* @__PURE__ */ __name(() => {
+  };
+  fire = () => {
     addEventListener("fetch", (event) => {
       event.respondWith(this.#dispatch(event.request, event, void 0, event.request.method));
     });
-  }, "fire");
-};
+  };
+}, "Hono");
 
 // node_modules/hono/dist/router/reg-exp-router/matcher.js
 var emptyParam = [];
@@ -1898,10 +1832,7 @@ function compareKey(a, b) {
   return a.length === b.length ? a < b ? -1 : 1 : b.length - a.length;
 }
 __name(compareKey, "compareKey");
-var Node = class {
-  static {
-    __name(this, "Node");
-  }
+var Node = /* @__PURE__ */ __name(class {
   #index;
   #varIndex;
   #children = /* @__PURE__ */ Object.create(null);
@@ -1982,13 +1913,10 @@ var Node = class {
     }
     return "(?:" + strList.join("|") + ")";
   }
-};
+}, "Node");
 
 // node_modules/hono/dist/router/reg-exp-router/trie.js
-var Trie = class {
-  static {
-    __name(this, "Trie");
-  }
+var Trie = /* @__PURE__ */ __name(class {
   #context = { varIndex: 0 };
   #root = new Node();
   insert(path, index, pathErrorCheckOnly) {
@@ -2041,7 +1969,7 @@ var Trie = class {
     });
     return [new RegExp(`^${regexp}`), indexReplacementMap, paramReplacementMap];
   }
-};
+}, "Trie");
 
 // node_modules/hono/dist/router/reg-exp-router/router.js
 var nullMatcher = [/^$/, [], /* @__PURE__ */ Object.create(null)];
@@ -2129,10 +2057,7 @@ function findMiddleware(middleware, path) {
   return void 0;
 }
 __name(findMiddleware, "findMiddleware");
-var RegExpRouter = class {
-  static {
-    __name(this, "RegExpRouter");
-  }
+var RegExpRouter = /* @__PURE__ */ __name(class {
   name = "RegExpRouter";
   #middleware;
   #routes;
@@ -2227,13 +2152,10 @@ var RegExpRouter = class {
       return buildMatcherFromPreprocessedRoutes(routes);
     }
   }
-};
+}, "RegExpRouter");
 
 // node_modules/hono/dist/router/smart-router/router.js
-var SmartRouter = class {
-  static {
-    __name(this, "SmartRouter");
-  }
+var SmartRouter = /* @__PURE__ */ __name(class {
   name = "SmartRouter";
   #routers = [];
   #routes = [];
@@ -2285,14 +2207,11 @@ var SmartRouter = class {
     }
     return this.#routers[0];
   }
-};
+}, "SmartRouter");
 
 // node_modules/hono/dist/router/trie-router/node.js
 var emptyParams = /* @__PURE__ */ Object.create(null);
-var Node2 = class {
-  static {
-    __name(this, "Node");
-  }
+var Node2 = /* @__PURE__ */ __name(class {
   #methods;
   #children;
   #patterns;
@@ -2446,13 +2365,10 @@ var Node2 = class {
     }
     return [handlerSets.map(({ handler, params }) => [handler, params])];
   }
-};
+}, "Node");
 
 // node_modules/hono/dist/router/trie-router/router.js
-var TrieRouter = class {
-  static {
-    __name(this, "TrieRouter");
-  }
+var TrieRouter = /* @__PURE__ */ __name(class {
   name = "TrieRouter";
   #node;
   constructor() {
@@ -2471,20 +2387,17 @@ var TrieRouter = class {
   match(method, path) {
     return this.#node.search(method, path);
   }
-};
+}, "TrieRouter");
 
 // node_modules/hono/dist/hono.js
-var Hono2 = class extends Hono {
-  static {
-    __name(this, "Hono");
-  }
+var Hono2 = /* @__PURE__ */ __name(class extends Hono {
   constructor(options = {}) {
     super(options);
     this.router = options.router ?? new SmartRouter({
       routers: [new RegExpRouter(), new TrieRouter()]
     });
   }
-};
+}, "Hono");
 
 // node_modules/hono/dist/middleware/cors/index.js
 var cors = /* @__PURE__ */ __name((options) => {
@@ -2589,13 +2502,26 @@ timerRouter.get("/:workspaceId/timer/current", async (c) => {
   await c.env.DB.prepare(
     "INSERT OR IGNORE INTO workspaces (id, name, created_at) VALUES (?, ?, ?)"
   ).bind(workspaceId, workspaceId, nowIso).run();
+  const tagSubquery = `(
+		SELECT GROUP_CONCAT(t.id || '||' || t.name, ';;')
+		FROM tags t
+		JOIN time_entry_tags tet ON tet.tag_id = t.id
+		WHERE tet.time_entry_id = te.id
+	) as tags`;
   const { results } = await c.env.DB.prepare(
-    `SELECT id, start_time as startTime, description, project_id as projectId, tags, is_billable as isBillable, COALESCE(break_duration, 0) as breakDuration
-       FROM time_entries
+    `SELECT id, start_time as startTime, description, project_id as projectId, ${tagSubquery}, is_billable as isBillable, COALESCE(break_duration, 0) as breakDuration
+       FROM time_entries te
        WHERE workspace_id = ? AND user_id = ? AND status = 'active'
        ORDER BY created_at DESC LIMIT 1`
   ).bind(workspaceId, user?.id ?? null).all();
-  const active = results && results.length > 0 ? results[0] : null;
+  const activeRaw = results && results.length > 0 ? results[0] : null;
+  const active = activeRaw ? {
+    ...activeRaw,
+    tags: activeRaw.tags ? activeRaw.tags.split(";;").map((t) => {
+      const [id, name] = t.split("||");
+      return { id, name };
+    }) : []
+  } : null;
   return c.json({
     workspaceId,
     userId: user?.id ?? null,
@@ -2633,9 +2559,16 @@ timerRouter.post("/:workspaceId/timer/start", async (c) => {
       WHERE workspace_id = ? AND user_id = ? AND status = 'active'`
   ).bind(now, now, now, now, workspaceId, user?.id ?? null).run();
   await c.env.DB.prepare(
-    `INSERT INTO time_entries (id, workspace_id, user_id, project_id, task_id, description, tags, is_billable, start_time, status, source, duration_seconds, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 'timer', 0, ?, ?)`
-  ).bind(id, workspaceId, user?.id ?? null, projectId, taskId, description, JSON.stringify(tags), isBillable ? 1 : 0, now, now, now).run();
+    `INSERT INTO time_entries (id, workspace_id, user_id, project_id, task_id, description, is_billable, start_time, status, source, duration_seconds, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', 'timer', 0, ?, ?)`
+  ).bind(id, workspaceId, user?.id ?? null, projectId, taskId, description, isBillable ? 1 : 0, now, now, now).run();
+  if (tags.length > 0) {
+    for (const tagId of tags) {
+      await c.env.DB.prepare(
+        "INSERT OR IGNORE INTO time_entry_tags (time_entry_id, tag_id) VALUES (?, ?)"
+      ).bind(id, tagId).run();
+    }
+  }
   return c.json({ id, workspaceId, userId: user?.id ?? null, status: "active", startedAt: now, projectId, description, tags, isBillable });
 });
 timerRouter.post("/:workspaceId/timer/pause", async (c) => {
@@ -2646,7 +2579,8 @@ timerRouter.post("/:workspaceId/timer/pause", async (c) => {
     `SELECT id FROM time_entries WHERE workspace_id = ? AND user_id = ? AND status = 'active'
        ORDER BY created_at DESC LIMIT 1`
   ).bind(workspaceId, user?.id ?? null).first();
-  if (!active) return c.json({ error: "No active timer" }, 400);
+  if (!active)
+    return c.json({ error: "No active timer" }, 400);
   const pid2 = crypto.randomUUID();
   await c.env.DB.prepare(
     `INSERT INTO time_entry_pauses (id, time_entry_id, start_time, created_at) VALUES (?, ?, ?, ?)`
@@ -2665,7 +2599,8 @@ timerRouter.post("/:workspaceId/timer/resume", async (c) => {
     `SELECT id FROM time_entries WHERE workspace_id = ? AND user_id = ? AND status = 'paused'
        ORDER BY created_at DESC LIMIT 1`
   ).bind(workspaceId, user?.id ?? null).first();
-  if (!paused) return c.json({ error: "No paused timer" }, 400);
+  if (!paused)
+    return c.json({ error: "No paused timer" }, 400);
   const seg = await c.env.DB.prepare(
     `SELECT id, start_time as startTime FROM time_entry_pauses WHERE time_entry_id = ? AND end_time IS NULL
        ORDER BY start_time DESC LIMIT 1`
@@ -2722,12 +2657,10 @@ timerRouter.post("/:workspaceId/timer/stop", async (c) => {
       return c.json({ error: "Description is required" }, 400);
     }
     if (settings.requireTag) {
-      try {
-        const t = entry.tags ? JSON.parse(entry.tags) : [];
-        if (!Array.isArray(t) || t.length === 0) {
-          return c.json({ error: "At least one tag is required" }, 400);
-        }
-      } catch {
+      const tagCount = await c.env.DB.prepare(
+        "SELECT COUNT(*) as count FROM time_entry_tags WHERE time_entry_id = ?"
+      ).bind(entry.id).first();
+      if (!tagCount || tagCount.count === 0) {
         return c.json({ error: "At least one tag is required" }, 400);
       }
     }
@@ -2772,13 +2705,19 @@ timerRouter.post("/:workspaceId/timer/update", async (c) => {
     description: "description",
     projectId: "project_id",
     taskId: "task_id",
-    isBillable: "is_billable",
-    tags: "tags"
+    isBillable: "is_billable"
   };
   for (const [k, col] of Object.entries(map)) {
     if (body[k] !== void 0) {
       updates.push(`${col} = ?`);
-      values.push(k === "tags" ? JSON.stringify(body[k]) : body[k]);
+      values.push(body[k]);
+    }
+  }
+  if (body.tags !== void 0) {
+    const tagIds = Array.isArray(body.tags) ? body.tags : [];
+    await c.env.DB.prepare("DELETE FROM time_entry_tags WHERE time_entry_id = ?").bind(entryId).run();
+    for (const tid of tagIds) {
+      await c.env.DB.prepare("INSERT OR IGNORE INTO time_entry_tags (time_entry_id, tag_id) VALUES (?, ?)").bind(entryId, tid).run();
     }
   }
   if (body?.newStartTime) {
@@ -2868,7 +2807,8 @@ projectsRouter.put("/:workspaceId/projects/:id", async (c) => {
       values.push(body[k]);
     }
   }
-  if (updates.length === 0) return c.json({ updated: false }, 400);
+  if (updates.length === 0)
+    return c.json({ updated: false }, 400);
   values.push(id, workspaceId);
   await c.env.DB.prepare(
     `UPDATE projects SET ${updates.join(", ")} WHERE id = ? AND workspace_id = ?`
@@ -2892,6 +2832,13 @@ projectsRouter.delete("/:workspaceId/projects/:id", async (c) => {
 // src/handlers/timeEntries.ts
 var timeEntriesRouter = new Hono2();
 timeEntriesRouter.use("*", withAuth);
+async function getEntryTags(db, entryId) {
+  const { results } = await db.prepare(
+    "SELECT t.id, t.name FROM tags t JOIN time_entry_tags tet ON tet.tag_id = t.id WHERE tet.time_entry_id = ?"
+  ).bind(entryId).all();
+  return results ?? [];
+}
+__name(getEntryTags, "getEntryTags");
 timeEntriesRouter.get("/:workspaceId/calendar", async (c) => {
   const { workspaceId } = c.req.param();
   const url = new URL(c.req.url);
@@ -2906,14 +2853,21 @@ timeEntriesRouter.get("/:workspaceId/calendar", async (c) => {
   ).bind(workspaceId, workspaceId, now).run();
   const startIso = (/* @__PURE__ */ new Date(startParam + "T00:00:00.000Z")).toISOString();
   const endIso = (/* @__PURE__ */ new Date(endParam + "T23:59:59.999Z")).toISOString();
+  const tagSubquery = `(
+		SELECT GROUP_CONCAT(t.id || '||' || t.name, ';;')
+		FROM tags t
+		JOIN time_entry_tags tet ON tet.tag_id = t.id
+		WHERE tet.time_entry_id = te.id
+	) as tags`;
   const stmt = c.env.DB.prepare(
     `SELECT te.id as id,
             te.workspace_id as workspaceId,
             te.user_id as userId,
             te.project_id as projectId,
             p.name as projectName,
+            p.color as projectColor,
             te.description as description,
-            te.tags as tags,
+            ${tagSubquery},
             te.is_billable as isBillable,
             te.start_time as startTime,
             te.end_time as endTime,
@@ -2928,7 +2882,14 @@ timeEntriesRouter.get("/:workspaceId/calendar", async (c) => {
          ORDER BY te.start_time ASC`
   ).bind(workspaceId, startIso, endIso);
   const { results } = await stmt.all();
-  return c.json({ timeEntries: results ?? [] });
+  const processed = (results ?? []).map((r) => ({
+    ...r,
+    tags: r.tags ? r.tags.split(";;").map((t) => {
+      const [id, name] = t.split("||");
+      return { id, name };
+    }) : []
+  }));
+  return c.json({ timeEntries: processed });
 });
 timeEntriesRouter.get("/:workspaceId/time-entries", async (c) => {
   const { workspaceId } = c.req.param();
@@ -2939,6 +2900,12 @@ timeEntriesRouter.get("/:workspaceId/time-entries", async (c) => {
   await c.env.DB.prepare(
     "INSERT OR IGNORE INTO workspaces (id, name, created_at) VALUES (?, ?, ?)"
   ).bind(workspaceId, workspaceId, now).run();
+  const tagSubquery = `(
+		SELECT GROUP_CONCAT(t.id || '||' || t.name, ';;')
+		FROM tags t
+		JOIN time_entry_tags tet ON tet.tag_id = t.id
+		WHERE tet.time_entry_id = te.id
+	) as tags`;
   let stmt;
   if (mode === "tracker" && date) {
     const start = (/* @__PURE__ */ new Date(date + "T00:00:00.000Z")).toISOString();
@@ -2950,7 +2917,7 @@ timeEntriesRouter.get("/:workspaceId/time-entries", async (c) => {
             te.project_id as projectId,
             p.name as projectName,
             te.description as description,
-            te.tags as tags,
+            ${tagSubquery},
             te.is_billable as isBillable,
             te.start_time as startTime,
             te.end_time as endTime,
@@ -2966,12 +2933,11 @@ timeEntriesRouter.get("/:workspaceId/time-entries", async (c) => {
          ORDER BY te.start_time ASC`
     ).bind(workspaceId, start, end);
   } else {
-    const url2 = new URL(c.req.url);
-    const start = url2.searchParams.get("start") ? (/* @__PURE__ */ new Date(url2.searchParams.get("start") + "T00:00:00.000Z")).toISOString() : null;
-    const end = url2.searchParams.get("end") ? (/* @__PURE__ */ new Date(url2.searchParams.get("end") + "T23:59:59.999Z")).toISOString() : null;
-    const projectId = url2.searchParams.get("projectId");
-    const clientId = url2.searchParams.get("clientId");
-    const tag = url2.searchParams.get("tag");
+    const start = url.searchParams.get("start") ? (/* @__PURE__ */ new Date(url.searchParams.get("start") + "T00:00:00.000Z")).toISOString() : null;
+    const end = url.searchParams.get("end") ? (/* @__PURE__ */ new Date(url.searchParams.get("end") + "T23:59:59.999Z")).toISOString() : null;
+    const projectId = url.searchParams.get("projectId");
+    const clientId = url.searchParams.get("clientId");
+    const tag = url.searchParams.get("tag");
     let where = "te.workspace_id = ?";
     const binds = [workspaceId];
     if (start) {
@@ -2991,9 +2957,8 @@ timeEntriesRouter.get("/:workspaceId/time-entries", async (c) => {
       binds.push(clientId);
     }
     if (tag) {
-      where += " AND (te.tags LIKE ? OR te.tags LIKE ? OR te.tags LIKE ? OR te.tags = ?)";
-      const t = `"${tag}"`;
-      binds.push(`%[${t},%`, `%,${t},%`, `%,${t}]%`, `[${t}]`);
+      where += " AND EXISTS (SELECT 1 FROM time_entry_tags tet JOIN tags t ON tet.tag_id = t.id WHERE tet.time_entry_id = te.id AND t.name = ?)";
+      binds.push(tag);
     }
     stmt = c.env.DB.prepare(
       `SELECT te.id as id,
@@ -3002,7 +2967,7 @@ timeEntriesRouter.get("/:workspaceId/time-entries", async (c) => {
             te.project_id as projectId,
             p.name as projectName,
             te.description as description,
-            te.tags as tags,
+            ${tagSubquery},
             te.is_billable as isBillable,
             te.start_time as startTime,
             te.end_time as endTime,
@@ -3018,7 +2983,14 @@ timeEntriesRouter.get("/:workspaceId/time-entries", async (c) => {
     ).bind(...binds);
   }
   const { results } = await stmt.all();
-  return c.json({ timeEntries: results ?? [] });
+  const processed = (results ?? []).map((r) => ({
+    ...r,
+    tags: r.tags ? r.tags.split(";;").map((t) => {
+      const [id, name] = t.split("||");
+      return { id, name };
+    }) : []
+  }));
+  return c.json({ timeEntries: processed });
 });
 timeEntriesRouter.post("/:workspaceId/time-entries", async (c) => {
   const user = c.get("user");
@@ -3030,7 +3002,8 @@ timeEntriesRouter.post("/:workspaceId/time-entries", async (c) => {
   const endTime = body?.endTime ?? now;
   const description = body?.description ?? "";
   const projectId = body?.projectId ?? null;
-  const tags = Array.isArray(body?.tags) ? body.tags : [];
+  const rawTags = Array.isArray(body?.tags) ? body.tags : [];
+  const tags = rawTags.map((t) => typeof t === "object" && t !== null ? t.id : t);
   const isBillable = body?.isBillable ?? true;
   let duration = null;
   if (startTime && endTime) {
@@ -3049,15 +3022,14 @@ timeEntriesRouter.post("/:workspaceId/time-entries", async (c) => {
   ).bind(workspaceId, workspaceId, now).run();
   await c.env.DB.prepare(
     `INSERT INTO time_entries
-         (id, workspace_id, user_id, project_id, description, tags, is_billable, start_time, end_time, duration, status, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stopped', ?, ?)`
+         (id, workspace_id, user_id, project_id, description, is_billable, start_time, end_time, duration, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'stopped', ?, ?)`
   ).bind(
     id,
     workspaceId,
     user?.id ?? null,
     projectId,
     description,
-    JSON.stringify(tags),
     isBillable ? 1 : 0,
     startTime,
     endTime,
@@ -3065,13 +3037,20 @@ timeEntriesRouter.post("/:workspaceId/time-entries", async (c) => {
     now,
     now
   ).run();
+  if (tags.length > 0) {
+    for (const tagId of tags) {
+      await c.env.DB.prepare(
+        "INSERT OR IGNORE INTO time_entry_tags (time_entry_id, tag_id) VALUES (?, ?)"
+      ).bind(id, tagId).run();
+    }
+  }
   return c.json({
     id,
     workspaceId,
     userId: user?.id ?? null,
     projectId,
     description,
-    tags,
+    tags: await getEntryTags(c.env.DB, id),
     isBillable,
     startTime,
     endTime,
@@ -3101,47 +3080,107 @@ timeEntriesRouter.get("/:workspaceId/time-entries/recent", async (c) => {
     if (!seen.has(key)) {
       seen.add(key);
       unique.push(r);
-      if (unique.length >= limit) break;
+      if (unique.length >= limit)
+        break;
     }
   }
   return c.json({ suggestions: unique });
 });
-timeEntriesRouter.post("/:workspaceId/time-entries/:id/copy", async (c) => {
-  const user = c.get("user");
-  const { workspaceId, id } = c.req.param();
-  const body = await c.req.json().catch(() => ({}));
-  const now = /* @__PURE__ */ new Date();
-  const nowIso = now.toISOString();
+async function duplicateTimeEntry(c, workspaceId, id, user) {
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
   const src = await c.env.DB.prepare(
-    `SELECT project_id as projectId, description, tags, is_billable as isBillable, duration_seconds as durationSeconds, duration as duration,
-            start_time as startTime, end_time as endTime
-       FROM time_entries WHERE id = ? AND workspace_id = ?`
-  ).bind(id, workspaceId).first();
-  if (!src) return c.json({ error: "Not found" }, 404);
-  const duration = src.durationSeconds ?? src.duration ?? 0;
-  const end = now;
-  const start = new Date(end.getTime() - duration * 1e3);
+    `SELECT id,
+				workspace_id as workspaceId,
+				user_id as userId,
+				project_id as projectId,
+				description,
+				tags,
+				is_billable as isBillable,
+				start_time as startTime,
+				end_time as endTime,
+				duration_seconds as durationSeconds,
+				duration,
+				status,
+				source,
+				created_at as createdAt,
+				updated_at as updatedAt
+		 FROM time_entries
+		 WHERE id = ? AND workspace_id = ? AND user_id IS ?`
+  ).bind(id, workspaceId, user?.id ?? null).first();
+  if (!src) {
+    return { status: 404, body: { error: "Not found" } };
+  }
+  const entry = src;
+  if (!entry.startTime || !entry.endTime) {
+    return { status: 400, body: { error: "Cannot duplicate running/invalid entry" } };
+  }
+  const duration = entry.durationSeconds ?? entry.duration ?? Math.max(
+    0,
+    Math.floor(
+      (new Date(entry.endTime).getTime() - new Date(entry.startTime).getTime()) / 1e3
+    )
+  );
+  const entryTags = await getEntryTags(c.env.DB, id);
   const newId = crypto.randomUUID();
   await c.env.DB.prepare(
     `INSERT INTO time_entries
-       (id, workspace_id, user_id, project_id, description, tags, is_billable, start_time, end_time, duration, duration_seconds, status, source, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stopped', 'manual', ?, ?)`
+		 (id, workspace_id, user_id, project_id, description, is_billable,
+		  start_time, end_time, duration, duration_seconds, status, source,
+		  created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(
     newId,
     workspaceId,
-    user?.id ?? null,
-    src.projectId,
-    src.description || "",
-    src.tags || "[]",
-    src.isBillable ? 1 : 0,
-    start.toISOString(),
-    end.toISOString(),
+    entry.userId,
+    entry.projectId,
+    entry.description || "",
+    entry.isBillable ? 1 : 0,
+    entry.startTime,
+    entry.endTime,
     duration,
     duration,
+    entry.status || "stopped",
+    entry.source || "manual",
     nowIso,
     nowIso
   ).run();
-  return c.json({ id: newId });
+  for (const t of entryTags) {
+    await c.env.DB.prepare(
+      "INSERT OR IGNORE INTO time_entry_tags (time_entry_id, tag_id) VALUES (?, ?)"
+    ).bind(newId, t.id).run();
+  }
+  return {
+    status: 200,
+    body: {
+      id: newId,
+      workspaceId,
+      userId: entry.userId,
+      projectId: entry.projectId,
+      description: entry.description || "",
+      tags: entryTags,
+      isBillable: !!entry.isBillable,
+      startTime: entry.startTime,
+      endTime: entry.endTime,
+      duration,
+      status: entry.status || "stopped",
+      source: entry.source || "manual",
+      createdAt: nowIso,
+      updatedAt: nowIso
+    }
+  };
+}
+__name(duplicateTimeEntry, "duplicateTimeEntry");
+timeEntriesRouter.post("/:workspaceId/time-entries/:id/copy", async (c) => {
+  const user = c.get("user");
+  const { workspaceId, id } = c.req.param();
+  const result = await duplicateTimeEntry(c, workspaceId, id, user);
+  return c.json(result.body, { status: result.status });
+});
+timeEntriesRouter.post("/:workspaceId/time-entries/:id/duplicate", async (c) => {
+  const user = c.get("user");
+  const { workspaceId, id } = c.req.param();
+  const result = await duplicateTimeEntry(c, workspaceId, id, user);
+  return c.json(result.body, { status: result.status });
 });
 timeEntriesRouter.post("/:workspaceId/time-entries/:id/continue", async (c) => {
   const user = c.get("user");
@@ -3165,78 +3204,145 @@ timeEntriesRouter.post("/:workspaceId/time-entries/:id/continue", async (c) => {
     `SELECT id, project_id as projectId, description, tags, is_billable as isBillable
      FROM time_entries WHERE id = ? AND workspace_id = ? AND user_id = ?`
   ).bind(id, workspaceId, user?.id ?? null).first();
-  if (!entry) return c.json({ error: "Not found" }, 404);
+  if (!entry)
+    return c.json({ error: "Not found" }, 404);
   const newId = crypto.randomUUID();
   await c.env.DB.prepare(
     `INSERT INTO time_entries
-       (id, workspace_id, user_id, project_id, description, tags, is_billable, start_time, status, source, duration_seconds, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', 'timer', 0, ?, ?)`
+       (id, workspace_id, user_id, project_id, description, is_billable, start_time, status, source, duration_seconds, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 'timer', 0, ?, ?)`
   ).bind(
     newId,
     workspaceId,
     user?.id ?? null,
     entry.projectId,
     entry.description || "",
-    entry.tags || "[]",
     entry.isBillable ?? 1 ? 1 : 0,
     nowIso,
     nowIso,
     nowIso
   ).run();
-  return c.json({ id: newId, status: "active", startedAt: nowIso, continuedFrom: id });
+  const srcTags = await getEntryTags(c.env.DB, id);
+  for (const t of srcTags) {
+    await c.env.DB.prepare(
+      "INSERT OR IGNORE INTO time_entry_tags (time_entry_id, tag_id) VALUES (?, ?)"
+    ).bind(newId, t.id).run();
+  }
+  return c.json({ id: newId, status: "active", startedAt: nowIso, continuedFrom: id, tags: srcTags });
 });
 timeEntriesRouter.post("/:workspaceId/time-entries/:id/split", async (c) => {
   const user = c.get("user");
   const { workspaceId, id } = c.req.param();
   const body = await c.req.json().catch(() => ({}));
-  const at = body?.at;
-  if (!at) return c.json({ error: "split time 'at' is required" }, 400);
+  const at = body?.splitAt ?? body?.at;
+  if (!at)
+    return c.json({ error: "split time 'splitAt' is required" }, 400);
   const src = await c.env.DB.prepare(
     `SELECT *
-       FROM time_entries WHERE id = ? AND workspace_id = ?`
-  ).bind(id, workspaceId).first();
-  if (!src) return c.json({ error: "Not found" }, 404);
-  if (!src.start_time || !src.end_time) return c.json({ error: "Cannot split running/invalid entry" }, 400);
+       FROM time_entries WHERE id = ? AND workspace_id = ? AND user_id IS ?`
+  ).bind(id, workspaceId, user?.id ?? null).first();
+  if (!src)
+    return c.json({ error: "Not found" }, 404);
+  if (!src.start_time || !src.end_time)
+    return c.json({ error: "Cannot split running/invalid entry" }, 400);
   let splitIso;
   if (at.includes(":") && at.length <= 5) {
     const day = src.start_time.slice(0, 10);
     splitIso = (/* @__PURE__ */ new Date(`${day}T${at}:00.000Z`)).toISOString();
   } else {
     const d = new Date(at);
-    if (!Number.isFinite(d.getTime())) return c.json({ error: "Invalid 'at' format" }, 400);
+    if (!Number.isFinite(d.getTime()))
+      return c.json({ error: "Invalid 'at' format" }, 400);
     splitIso = d.toISOString();
   }
   const splitTs = new Date(splitIso).getTime();
   const startTs = new Date(src.start_time).getTime();
   const endTs = new Date(src.end_time).getTime();
-  if (!(splitTs > startTs && splitTs < endTs)) return c.json({ error: "Split must be between start and end" }, 400);
+  if (!(splitTs > startTs && splitTs < endTs))
+    return c.json({ error: "Split must be between start and end" }, 400);
   const firstDur = Math.floor((splitTs - startTs) / 1e3);
   const secondDur = Math.floor((endTs - splitTs) / 1e3);
   const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-  await c.env.DB.prepare(
-    `UPDATE time_entries SET end_time = ?, duration = ?, duration_seconds = ?, updated_at = ? WHERE id = ?`
-  ).bind(splitIso, firstDur, firstDur, nowIso, id).run();
-  const newId = crypto.randomUUID();
-  await c.env.DB.prepare(
-    `INSERT INTO time_entries
-       (id, workspace_id, user_id, project_id, description, tags, is_billable, start_time, end_time, duration, duration_seconds, status, source, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stopped', 'manual', ?, ?)`
-  ).bind(
-    newId,
-    workspaceId,
-    src.user_id,
-    src.project_id,
-    src.description || "",
-    src.tags || "[]",
-    src.is_billable ? 1 : 0,
-    splitIso,
-    src.end_time,
-    secondDur,
-    secondDur,
-    nowIso,
-    nowIso
-  ).run();
-  return c.json({ firstId: id, secondId: newId });
+  const originalEnd = src.end_time;
+  const originalDuration = src.duration;
+  const originalDurationSeconds = src.duration_seconds ?? src.duration ?? null;
+  const db = c.env.DB;
+  try {
+    await db.prepare(
+      `UPDATE time_entries SET end_time = ?, duration = ?, duration_seconds = ?, updated_at = ? WHERE id = ?`
+    ).bind(splitIso, firstDur, firstDur, nowIso, id).run();
+    const newId = crypto.randomUUID();
+    await db.prepare(
+      `INSERT INTO time_entries
+       (id, workspace_id, user_id, project_id, description, is_billable, start_time, end_time, duration, duration_seconds, status, source, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stopped', 'manual', ?, ?)`
+    ).bind(
+      newId,
+      workspaceId,
+      src.user_id,
+      src.project_id,
+      src.description || "",
+      src.is_billable ? 1 : 0,
+      splitIso,
+      src.end_time,
+      secondDur,
+      secondDur,
+      nowIso,
+      nowIso
+    ).run();
+    const srcTags = await getEntryTags(db, id);
+    for (const t of srcTags) {
+      await db.prepare(
+        "INSERT OR IGNORE INTO time_entry_tags (time_entry_id, tag_id) VALUES (?, ?)"
+      ).bind(newId, t.id).run();
+    }
+    return c.json(
+      {
+        first: {
+          id,
+          workspaceId,
+          userId: src.user_id,
+          projectId: src.project_id,
+          description: src.description || "",
+          tags: srcTags,
+          isBillable: !!src.is_billable,
+          startTime: src.start_time,
+          endTime: splitIso,
+          duration: firstDur,
+          status: src.status || "stopped",
+          source: src.source || "manual",
+          createdAt: src.created_at,
+          updatedAt: nowIso
+        },
+        second: {
+          id: newId,
+          workspaceId,
+          userId: src.user_id,
+          projectId: src.project_id,
+          description: src.description || "",
+          tags: srcTags,
+          isBillable: !!src.is_billable,
+          startTime: splitIso,
+          endTime: src.end_time,
+          duration: secondDur,
+          status: "stopped",
+          source: "manual",
+          createdAt: nowIso,
+          updatedAt: nowIso
+        }
+      },
+      { status: 200 }
+    );
+  } catch (err) {
+    try {
+      await db.prepare(
+        `UPDATE time_entries SET end_time = ?, duration = ?, duration_seconds = ?, updated_at = ? WHERE id = ?`
+      ).bind(originalEnd, originalDuration, originalDurationSeconds, nowIso, id).run();
+    } catch {
+    }
+    console.error(err);
+    return c.json({ error: "Failed to split entry" }, 500);
+  }
 });
 timeEntriesRouter.post("/:workspaceId/time-entries/manual", async (c) => {
   const user = c.get("user");
@@ -3250,7 +3356,8 @@ timeEntriesRouter.post("/:workspaceId/time-entries/manual", async (c) => {
   const description = body?.description ?? "";
   const projectId = body?.projectId ?? null;
   const taskId = body?.taskId ?? null;
-  const tags = Array.isArray(body?.tags) ? body.tags : [];
+  const rawTags = Array.isArray(body?.tags) ? body.tags : [];
+  const tags = rawTags.map((t) => typeof t === "object" && t !== null ? t.id : t);
   const isBillable = body?.isBillable ?? true;
   const dateStr = body?.date;
   const startTimeStr = body?.startTime;
@@ -3261,7 +3368,8 @@ timeEntriesRouter.post("/:workspaceId/time-entries/manual", async (c) => {
   let durationSeconds = null;
   function parseDuration(d) {
     const s = d.trim();
-    if (!s) return null;
+    if (!s)
+      return null;
     if (s.endsWith("h")) {
       const h = parseFloat(s.slice(0, -1));
       return Number.isFinite(h) ? Math.round(h * 3600) : null;
@@ -3281,8 +3389,10 @@ timeEntriesRouter.post("/:workspaceId/time-entries/manual", async (c) => {
   }
   __name(parseDuration, "parseDuration");
   const toIso = /* @__PURE__ */ __name((datePart, timePart) => {
-    if (timePart && timePart.includes("T") && timePart.endsWith("Z")) return timePart;
-    if (datePart && timePart) return (/* @__PURE__ */ new Date(`${datePart}T${timePart}:00.000Z`)).toISOString();
+    if (timePart && timePart.includes("T") && timePart.endsWith("Z"))
+      return timePart;
+    if (datePart && timePart)
+      return (/* @__PURE__ */ new Date(`${datePart}T${timePart}:00.000Z`)).toISOString();
     return null;
   }, "toIso");
   if (startTimeStr && endTimeStr) {
@@ -3322,8 +3432,8 @@ timeEntriesRouter.post("/:workspaceId/time-entries/manual", async (c) => {
   const ts = now.toISOString();
   await c.env.DB.prepare(
     `INSERT INTO time_entries
-       (id, workspace_id, user_id, project_id, task_id, description, tags, is_billable, start_time, end_time, duration, duration_seconds, status, source, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stopped', 'manual', ?, ?)`
+       (id, workspace_id, user_id, project_id, task_id, description, is_billable, start_time, end_time, duration, duration_seconds, status, source, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stopped', 'manual', ?, ?)`
   ).bind(
     id,
     workspaceId,
@@ -3331,7 +3441,6 @@ timeEntriesRouter.post("/:workspaceId/time-entries/manual", async (c) => {
     projectId,
     taskId,
     description,
-    JSON.stringify(tags),
     isBillable ? 1 : 0,
     startIso,
     endIso,
@@ -3340,13 +3449,19 @@ timeEntriesRouter.post("/:workspaceId/time-entries/manual", async (c) => {
     ts,
     ts
   ).run();
+  if (tags.length > 0) {
+    for (const tagId of tags) {
+      await c.env.DB.prepare(
+        "INSERT OR IGNORE INTO time_entry_tags (time_entry_id, tag_id) VALUES (?, ?)"
+      ).bind(id, tagId).run();
+    }
+  }
   return c.json({
     id,
     workspaceId,
     userId: user?.id ?? null,
     projectId,
     description,
-    tags,
     isBillable,
     startTime: startIso,
     endTime: endIso,
@@ -3354,7 +3469,8 @@ timeEntriesRouter.post("/:workspaceId/time-entries/manual", async (c) => {
     status: "stopped",
     source: "manual",
     createdAt: ts,
-    updatedAt: ts
+    updatedAt: ts,
+    tags: await getEntryTags(c.env.DB, id)
   });
 });
 timeEntriesRouter.put("/:workspaceId/time-entries/:id", async (c) => {
@@ -3370,10 +3486,22 @@ timeEntriesRouter.put("/:workspaceId/time-entries/:id", async (c) => {
     duration: "duration"
   };
   for (const [k, v] of Object.entries(allowed)) {
-    if (body[k] !== void 0) {
+    if (Object.prototype.hasOwnProperty.call(body, k) && body[k] !== void 0) {
       fields.push(`${v} = ?`);
       values.push(body[k]);
     }
+  }
+  if (Object.prototype.hasOwnProperty.call(body, "tags") && body.tags !== void 0) {
+    const rawTags = Array.isArray(body.tags) ? body.tags : [];
+    const tagIds = rawTags.map((t) => typeof t === "object" && t !== null ? t.id : t);
+    await c.env.DB.prepare("DELETE FROM time_entry_tags WHERE time_entry_id = ?").bind(id).run();
+    for (const tid of tagIds) {
+      await c.env.DB.prepare("INSERT OR IGNORE INTO time_entry_tags (time_entry_id, tag_id) VALUES (?, ?)").bind(id, tid).run();
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(body, "isBillable") && body.isBillable !== void 0) {
+    fields.push("is_billable = ?");
+    values.push(body.isBillable ? 1 : 0);
   }
   const hasStart = body.startTime !== void 0;
   const hasEnd = body.endTime !== void 0;
@@ -3411,13 +3539,51 @@ timeEntriesRouter.put("/:workspaceId/time-entries/:id", async (c) => {
   fields.push("updated_at = ?");
   values.push(now);
   values.push(id, workspaceId);
-  if (fields.length === 1) {
+  if (fields.length === 1 && !Object.prototype.hasOwnProperty.call(body, "tags")) {
     return c.json({ updated: false }, 400);
   }
-  await c.env.DB.prepare(
-    `UPDATE time_entries SET ${fields.join(", ")} WHERE id = ? AND workspace_id = ?`
-  ).bind(...values).run();
-  return c.json({ updated: true, id, workspaceId, updatedAt: now });
+  if (fields.length > 2) {
+    await c.env.DB.prepare(
+      `UPDATE time_entries SET ${fields.join(", ")} WHERE id = ? AND workspace_id = ?`
+    ).bind(...values).run();
+  }
+  return c.json({ updated: true, id, workspaceId, updatedAt: now, tags: await getEntryTags(c.env.DB, id) });
+});
+timeEntriesRouter.patch("/:workspaceId/time-entries/:id", async (c) => {
+  const { workspaceId, id } = c.req.param();
+  const body = await c.req.json().catch(() => ({}));
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  const fields = [];
+  const values = [];
+  const allowed = {
+    description: "description",
+    projectId: "project_id",
+    status: "status",
+    isBillable: "is_billable"
+  };
+  for (const k in body) {
+    if (allowed[k]) {
+      fields.push(`${allowed[k]} = ?`);
+      values.push(k === "isBillable" ? body[k] ? 1 : 0 : body[k]);
+    }
+  }
+  if (body.tags !== void 0) {
+    const rawTags = Array.isArray(body.tags) ? body.tags : [];
+    const tagIds = rawTags.map((t) => typeof t === "object" && t !== null ? t.id : t);
+    await c.env.DB.prepare("DELETE FROM time_entry_tags WHERE time_entry_id = ?").bind(id).run();
+    for (const tid of tagIds) {
+      await c.env.DB.prepare("INSERT OR IGNORE INTO time_entry_tags (time_entry_id, tag_id) VALUES (?, ?)").bind(id, tid).run();
+    }
+  }
+  if (fields.length > 0) {
+    fields.push("updated_at = ?");
+    values.push(now);
+    values.push(id, workspaceId);
+    await c.env.DB.prepare(
+      `UPDATE time_entries SET ${fields.join(", ")} WHERE id = ? AND workspace_id = ?`
+    ).bind(...values).run();
+  }
+  return c.json({ updated: true, id, workspaceId, updatedAt: now, tags: await getEntryTags(c.env.DB, id) });
 });
 timeEntriesRouter.delete("/:workspaceId/time-entries/:id", async (c) => {
   const { workspaceId, id } = c.req.param();
@@ -3509,6 +3675,47 @@ tasksRouter.post("/:workspaceId/projects/:projectId/tasks", async (c) => {
   return c.json({ id, projectId, name, status: "active", createdAt: now });
 });
 
+// src/handlers/tags.ts
+var tagsRouter = new Hono2();
+tagsRouter.use("*", withAuth);
+tagsRouter.get("/:workspaceId/tags", async (c) => {
+  const { workspaceId } = c.req.param();
+  const { results } = await c.env.DB.prepare(
+    `SELECT id, name, created_at as createdAt 
+		 FROM tags 
+		 WHERE workspace_id = ? 
+		 ORDER BY LOWER(name) ASC`
+  ).bind(workspaceId).all();
+  return c.json({ tags: results ?? [] });
+});
+tagsRouter.post("/:workspaceId/tags", async (c) => {
+  const { workspaceId } = c.req.param();
+  const body = await c.req.json();
+  const name = (body.name || "").trim();
+  if (!name) {
+    return c.json({ error: "Tag name is required" }, 400);
+  }
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  const existing = await c.env.DB.prepare(
+    "SELECT id, name, created_at as createdAt FROM tags WHERE workspace_id = ? AND LOWER(name) = LOWER(?)"
+  ).bind(workspaceId, name).first();
+  if (existing) {
+    return c.json(existing);
+  }
+  const id = crypto.randomUUID();
+  await c.env.DB.prepare(
+    "INSERT INTO tags (id, workspace_id, name, created_at) VALUES (?, ?, ?, ?)"
+  ).bind(id, workspaceId, name, now).run();
+  return c.json({ id, name, createdAt: now }, 201);
+});
+tagsRouter.delete("/:workspaceId/tags/:tagId", async (c) => {
+  const { workspaceId, tagId } = c.req.param();
+  await c.env.DB.prepare(
+    "DELETE FROM tags WHERE id = ? AND workspace_id = ?"
+  ).bind(tagId, workspaceId).run();
+  return c.json({ success: true });
+});
+
 // src/handlers/settings.ts
 var settingsRouter = new Hono2();
 settingsRouter.use("*", withAuth);
@@ -3546,13 +3753,15 @@ var userSettingsRouter = new Hono2();
 userSettingsRouter.use("*", withAuth);
 userSettingsRouter.get("/settings/user", async (c) => {
   const user = c.get("user");
-  if (!user?.id) return c.json({ timeFormat: "hms", rounding: null });
+  if (!user?.id)
+    return c.json({ timeFormat: "hms", rounding: null });
   const row = await c.env.DB.prepare("SELECT time_format as timeFormat, rounding FROM user_settings WHERE user_id = ?").bind(user.id).first();
   return c.json(row || { timeFormat: "hms", rounding: null });
 });
 userSettingsRouter.post("/settings/user", async (c) => {
   const user = c.get("user");
-  if (!user?.id) return c.json({ error: "unauthorized" }, 401);
+  if (!user?.id)
+    return c.json({ error: "unauthorized" }, 401);
   const body = await c.req.json().catch(() => ({}));
   const tf = body?.timeFormat || "hms";
   const rounding = body?.rounding ?? null;
@@ -3570,9 +3779,6 @@ userSettingsRouter.post("/settings/user", async (c) => {
 
 // src/durable-objects/Timer.ts
 var Timer = class {
-  static {
-    __name(this, "Timer");
-  }
   state;
   env;
   clients;
@@ -3609,6 +3815,7 @@ var Timer = class {
     return new Response(null, { status: 101, webSocket: client });
   }
 };
+__name(Timer, "Timer");
 
 // src/index.ts
 var app = new Hono2();
@@ -3618,6 +3825,7 @@ app.route("/api/workspaces", projectsRouter);
 app.route("/api/workspaces", timeEntriesRouter);
 app.route("/api/workspaces", clientsRouter);
 app.route("/api/workspaces", tasksRouter);
+app.route("/api/workspaces", tagsRouter);
 app.route("/api/workspaces", settingsRouter);
 app.route("/api", userSettingsRouter);
 app.get("/ws", async (c) => {
@@ -3632,7 +3840,7 @@ app.get("/ws", async (c) => {
 });
 var src_default = app;
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/templates/middleware/middleware-ensure-req-body-drained.ts
+// node_modules/wrangler/templates/middleware/middleware-ensure-req-body-drained.ts
 var drainBody = /* @__PURE__ */ __name(async (request, env2, _ctx, middlewareCtx) => {
   try {
     return await middlewareCtx.next(request, env2);
@@ -3650,7 +3858,7 @@ var drainBody = /* @__PURE__ */ __name(async (request, env2, _ctx, middlewareCtx
 }, "drainBody");
 var middleware_ensure_req_body_drained_default = drainBody;
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/templates/middleware/middleware-miniflare3-json-error.ts
+// node_modules/wrangler/templates/middleware/middleware-miniflare3-json-error.ts
 function reduceError(e) {
   return {
     name: e?.name,
@@ -3673,14 +3881,14 @@ var jsonError = /* @__PURE__ */ __name(async (request, env2, _ctx, middlewareCtx
 }, "jsonError");
 var middleware_miniflare3_json_error_default = jsonError;
 
-// .wrangler/tmp/bundle-GmGYeO/middleware-insertion-facade.js
+// .wrangler/tmp/bundle-J1bpDp/middleware-insertion-facade.js
 var __INTERNAL_WRANGLER_MIDDLEWARE__ = [
   middleware_ensure_req_body_drained_default,
   middleware_miniflare3_json_error_default
 ];
 var middleware_insertion_facade_default = src_default;
 
-// C:/Users/EDS/AppData/Roaming/npm/node_modules/wrangler/templates/middleware/common.ts
+// node_modules/wrangler/templates/middleware/common.ts
 var __facade_middleware__ = [];
 function __facade_register__(...args) {
   __facade_middleware__.push(...args.flat());
@@ -3705,24 +3913,22 @@ function __facade_invoke__(request, env2, ctx, dispatch, finalMiddleware) {
 }
 __name(__facade_invoke__, "__facade_invoke__");
 
-// .wrangler/tmp/bundle-GmGYeO/middleware-loader.entry.ts
-var __Facade_ScheduledController__ = class ___Facade_ScheduledController__ {
+// .wrangler/tmp/bundle-J1bpDp/middleware-loader.entry.ts
+var __Facade_ScheduledController__ = class {
   constructor(scheduledTime, cron, noRetry) {
     this.scheduledTime = scheduledTime;
     this.cron = cron;
     this.#noRetry = noRetry;
   }
-  static {
-    __name(this, "__Facade_ScheduledController__");
-  }
   #noRetry;
   noRetry() {
-    if (!(this instanceof ___Facade_ScheduledController__)) {
+    if (!(this instanceof __Facade_ScheduledController__)) {
       throw new TypeError("Illegal invocation");
     }
     this.#noRetry();
   }
 };
+__name(__Facade_ScheduledController__, "__Facade_ScheduledController__");
 function wrapExportedHandler(worker) {
   if (__INTERNAL_WRANGLER_MIDDLEWARE__ === void 0 || __INTERNAL_WRANGLER_MIDDLEWARE__.length === 0) {
     return worker;
@@ -3763,15 +3969,15 @@ function wrapWorkerEntrypoint(klass) {
     __facade_register__(middleware);
   }
   return class extends klass {
-    #fetchDispatcher = /* @__PURE__ */ __name((request, env2, ctx) => {
+    #fetchDispatcher = (request, env2, ctx) => {
       this.env = env2;
       this.ctx = ctx;
       if (super.fetch === void 0) {
         throw new Error("Entrypoint class does not define a fetch() function.");
       }
       return super.fetch(request);
-    }, "#fetchDispatcher");
-    #dispatcher = /* @__PURE__ */ __name((type, init) => {
+    };
+    #dispatcher = (type, init) => {
       if (type === "scheduled" && super.scheduled !== void 0) {
         const controller = new __Facade_ScheduledController__(
           Date.now(),
@@ -3781,7 +3987,7 @@ function wrapWorkerEntrypoint(klass) {
         );
         return super.scheduled(controller);
       }
-    }, "#dispatcher");
+    };
     fetch(request) {
       return __facade_invoke__(
         request,

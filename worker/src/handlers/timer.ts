@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { Env } from "../types/env";
 import { withAuth } from "../middleware/auth";
 
-export const timerRouter = new Hono<{ Bindings: Env }>();
+export const timerRouter = new Hono<{ Bindings: Env; Variables: { user: any } }>();
 
 timerRouter.use("*", withAuth);
 
@@ -17,15 +17,31 @@ timerRouter.get("/:workspaceId/timer/current", async (c) => {
 	)
 		.bind(workspaceId, workspaceId, nowIso)
 		.run();
+	const tagSubquery = `(
+		SELECT GROUP_CONCAT(t.id || '||' || t.name, ';;')
+		FROM tags t
+		JOIN time_entry_tags tet ON tet.tag_id = t.id
+		WHERE tet.time_entry_id = te.id
+	) as tags`;
+
 	const { results } = await c.env.DB.prepare(
-		`SELECT id, start_time as startTime, description, project_id as projectId, tags, is_billable as isBillable, COALESCE(break_duration, 0) as breakDuration
-       FROM time_entries
+		`SELECT id, start_time as startTime, description, project_id as projectId, ${tagSubquery}, is_billable as isBillable, COALESCE(break_duration, 0) as breakDuration
+       FROM time_entries te
        WHERE workspace_id = ? AND user_id = ? AND status = 'active'
        ORDER BY created_at DESC LIMIT 1`
 	)
 		.bind(workspaceId, user?.id ?? null)
 		.all();
-	const active = results && results.length > 0 ? results[0] : null;
+	const activeRaw: any = results && results.length > 0 ? results[0] : null;
+
+	const active = activeRaw ? {
+		...activeRaw,
+		tags: activeRaw.tags ? activeRaw.tags.split(";;").map((t: string) => {
+			const [id, name] = t.split("||");
+			return { id, name };
+		}) : []
+	} : null;
+
 	return c.json({
 		workspaceId,
 		userId: user?.id ?? null,
@@ -72,11 +88,20 @@ timerRouter.post("/:workspaceId/timer/start", async (c) => {
 		.bind(now, now, now, now, workspaceId, user?.id ?? null)
 		.run();
 	await c.env.DB.prepare(
-		`INSERT INTO time_entries (id, workspace_id, user_id, project_id, task_id, description, tags, is_billable, start_time, status, source, duration_seconds, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 'timer', 0, ?, ?)`
+		`INSERT INTO time_entries (id, workspace_id, user_id, project_id, task_id, description, is_billable, start_time, status, source, duration_seconds, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', 'timer', 0, ?, ?)`
 	)
-		.bind(id, workspaceId, user?.id ?? null, projectId, taskId, description, JSON.stringify(tags), isBillable ? 1 : 0, now, now, now)
+		.bind(id, workspaceId, user?.id ?? null, projectId, taskId, description, isBillable ? 1 : 0, now, now, now)
 		.run();
+
+	// Sync tags
+	if (tags.length > 0) {
+		for (const tagId of tags) {
+			await c.env.DB.prepare(
+				"INSERT OR IGNORE INTO time_entry_tags (time_entry_id, tag_id) VALUES (?, ?)"
+			).bind(id, tagId).run();
+		}
+	}
 	return c.json({ id, workspaceId, userId: user?.id ?? null, status: "active", startedAt: now, projectId, description, tags, isBillable });
 });
 
@@ -198,12 +223,10 @@ timerRouter.post("/:workspaceId/timer/stop", async (c) => {
 			return c.json({ error: "Description is required" }, 400);
 		}
 		if (settings.requireTag) {
-			try {
-				const t = entry.tags ? JSON.parse(entry.tags) : [];
-				if (!Array.isArray(t) || t.length === 0) {
-					return c.json({ error: "At least one tag is required" }, 400);
-				}
-			} catch {
+			const tagCount = await c.env.DB.prepare(
+				"SELECT COUNT(*) as count FROM time_entry_tags WHERE time_entry_id = ?"
+			).bind(entry.id).first<{ count: number }>();
+			if (!tagCount || tagCount.count === 0) {
 				return c.json({ error: "At least one tag is required" }, 400);
 			}
 		}
@@ -258,14 +281,23 @@ timerRouter.post("/:workspaceId/timer/update", async (c) => {
 		projectId: "project_id",
 		taskId: "task_id",
 		isBillable: "is_billable",
-		tags: "tags",
 	};
 	for (const [k, col] of Object.entries(map)) {
 		if (body[k] !== undefined) {
 			updates.push(`${col} = ?`);
-			values.push(k === "tags" ? JSON.stringify(body[k]) : body[k]);
+			values.push(body[k]);
 		}
 	}
+
+	if (body.tags !== undefined) {
+		const tagIds = Array.isArray(body.tags) ? body.tags : [];
+		await c.env.DB.prepare("DELETE FROM time_entry_tags WHERE time_entry_id = ?").bind(entryId).run();
+		for (const tid of tagIds) {
+			await c.env.DB.prepare("INSERT OR IGNORE INTO time_entry_tags (time_entry_id, tag_id) VALUES (?, ?)")
+				.bind(entryId, tid).run();
+		}
+	}
+
 	// start time adjust
 	if (body?.newStartTime) {
 		const newStart = new Date(body.newStartTime);
@@ -291,5 +323,3 @@ timerRouter.post("/:workspaceId/timer/update", async (c) => {
 		.run();
 	return c.json({ updated: true, id: entryId, updatedAt: nowIso });
 });
-
-

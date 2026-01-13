@@ -125,7 +125,7 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 				{/* Row 1: Description Input - Full Width */}
 				<div className="px-3 pt-3 pb-2 border-b border-gray-100">
 					<Input
-						className="w-full h-10 px-3 text-sm border-gray-200 focus:border-blue-400 focus:ring-0"
+						className="w-full h-10 px-3 text-sm border-gray-200 focus:border-sky-400 focus:ring-0"
 						placeholder="What are you working on?"
 						value={description}
 						onChange={(e) => setDescription(e.target.value)}
@@ -144,12 +144,12 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 					{/* Left: Project, Tag, Billable, Calendar buttons */}
 					<div className="flex items-center gap-2">
 						{!projectId && <ProjectSelector value={projectId} onChange={setProjectId} />}
-						<TagSelector value={tags} onChange={setTags} />
+						<TagSelector value={tags} onChange={setTags} workspaceId={DEFAULT_WORKSPACE_ID} />
 						<Button
 							variant={isBillable ? "default" : "outline"}
 							size="icon"
 							className={`h-8 w-8 rounded transition-colors ${isBillable
-								? "bg-slate-800 hover:bg-slate-700 text-white"
+								? "bg-sky-500 hover:bg-sky-600 text-white"
 								: "border-gray-300 text-gray-500 hover:bg-gray-50"
 								}`}
 							onClick={() => setIsBillable((v) => !v)}
@@ -179,14 +179,14 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 								<div className="grid grid-cols-3 gap-2 items-center">
 									<span className="text-xs text-gray-500 font-medium">Date</span>
 									<input
-										className="col-span-2 h-8 w-full border border-gray-200 rounded px-2 text-sm focus:border-blue-400 outline-none"
+										className="col-span-2 h-8 w-full border border-gray-200 rounded px-2 text-sm focus:border-sky-400 outline-none"
 										type="date"
 										value={date}
 										onChange={(e) => setDate(e.target.value)}
 									/>
 									<span className="text-xs text-gray-500 font-medium">Start</span>
 									<input
-										className="col-span-2 h-8 w-full border border-gray-200 rounded px-2 text-sm focus:border-blue-400 outline-none"
+										className="col-span-2 h-8 w-full border border-gray-200 rounded px-2 text-sm focus:border-sky-400 outline-none"
 										placeholder="HH:MM"
 										value={startTime}
 										onChange={(e) => setStartTime(e.target.value)}
@@ -195,7 +195,7 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 									/>
 									<span className="text-xs text-gray-500 font-medium">End</span>
 									<input
-										className="col-span-2 h-8 w-full border border-gray-200 rounded px-2 text-sm focus:border-blue-400 outline-none"
+										className="col-span-2 h-8 w-full border border-gray-200 rounded px-2 text-sm focus:border-sky-400 outline-none"
 										placeholder="HH:MM"
 										value={endTime}
 										onChange={(e) => setEndTime(e.target.value)}
@@ -204,7 +204,7 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 									/>
 									<span className="text-xs text-gray-500 font-medium">Duration</span>
 									<input
-										className="col-span-2 h-8 w-full border border-gray-200 rounded px-2 text-sm focus:border-blue-400 outline-none"
+										className="col-span-2 h-8 w-full border border-gray-200 rounded px-2 text-sm focus:border-sky-400 outline-none"
 										placeholder="2h, 2:30"
 										value={durationString}
 										onChange={(e) => setDurationString(e.target.value)}
@@ -256,14 +256,6 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 					</div>
 				</div>
 
-				{/* Selected Tags Display - Mobile */}
-				{tags.length > 0 && (
-					<div className="px-3 pb-2 flex flex-wrap gap-1">
-						{tags.map((t) => (
-							<TagChip key={t} text={t} onRemove={() => setTags(tags.filter((x) => x !== t))} />
-						))}
-					</div>
-				)}
 			</div>
 
 			{/* ========== DESKTOP LAYOUT (>= md) ========== */}
@@ -273,7 +265,7 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 					{/* Description Input - takes maximum width */}
 					<div className="min-w-0">
 						<Input
-							className="w-full h-10 px-3 text-sm border-gray-200 focus:border-blue-400 focus:ring-0"
+							className="w-full h-10 px-3 text-sm border-gray-200 focus:border-sky-400 focus:ring-0"
 							placeholder="What are you working on?"
 							value={description}
 							onChange={(e) => setDescription(e.target.value)}
@@ -292,7 +284,7 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 
 					{/* Tag Button */}
 					<div className="flex items-center">
-						<TagSelector value={tags} onChange={setTags} />
+						<TagSelector value={tags} onChange={setTags} workspaceId={DEFAULT_WORKSPACE_ID} />
 					</div>
 
 					{/* Billable Button */}
@@ -300,7 +292,7 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 						variant={isBillable ? "default" : "outline"}
 						size="icon"
 						className={`h-9 w-9 rounded transition-colors ${isBillable
-							? "bg-slate-800 hover:bg-slate-700 text-white"
+							? "bg-sky-500 hover:bg-sky-600 text-white"
 							: "border-gray-300 text-gray-500 hover:bg-gray-50"
 							}`}
 						onClick={() => setIsBillable((v) => !v)}
@@ -330,14 +322,14 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 							<div className="grid grid-cols-3 gap-3 items-center">
 								<span className="text-xs text-gray-500 font-medium">Date</span>
 								<input
-									className="col-span-2 h-9 w-full border border-gray-200 rounded px-3 text-sm focus:border-blue-400 outline-none"
+									className="col-span-2 h-9 w-full border border-gray-200 rounded px-3 text-sm focus:border-sky-400 outline-none"
 									type="date"
 									value={date}
 									onChange={(e) => setDate(e.target.value)}
 								/>
 								<span className="text-xs text-gray-500 font-medium">Start</span>
 								<input
-									className="col-span-2 h-9 w-full border border-gray-200 rounded px-3 text-sm focus:border-blue-400 outline-none"
+									className="col-span-2 h-9 w-full border border-gray-200 rounded px-3 text-sm focus:border-sky-400 outline-none"
 									placeholder="HH:MM"
 									value={startTime}
 									onChange={(e) => setStartTime(e.target.value)}
@@ -346,7 +338,7 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 								/>
 								<span className="text-xs text-gray-500 font-medium">End</span>
 								<input
-									className="col-span-2 h-9 w-full border border-gray-200 rounded px-3 text-sm focus:border-blue-400 outline-none"
+									className="col-span-2 h-9 w-full border border-gray-200 rounded px-3 text-sm focus:border-sky-400 outline-none"
 									placeholder="HH:MM"
 									value={endTime}
 									onChange={(e) => setEndTime(e.target.value)}
@@ -355,7 +347,7 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 								/>
 								<span className="text-xs text-gray-500 font-medium">or Duration</span>
 								<input
-									className="col-span-2 h-9 w-full border border-gray-200 rounded px-3 text-sm focus:border-blue-400 outline-none"
+									className="col-span-2 h-9 w-full border border-gray-200 rounded px-3 text-sm focus:border-sky-400 outline-none"
 									placeholder="2h, 2:30, :30, .5"
 									value={durationString}
 									onChange={(e) => setDurationString(e.target.value)}
@@ -404,14 +396,6 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 					</div>
 				</div>
 
-				{/* Selected Tags Display */}
-				{tags.length > 0 && (
-					<div className="px-4 pb-3 flex flex-wrap gap-1">
-						{tags.map((t) => (
-							<TagChip key={t} text={t} onRemove={() => setTags(tags.filter((x) => x !== t))} />
-						))}
-					</div>
-				)}
 			</div>
 		</div>
 	);

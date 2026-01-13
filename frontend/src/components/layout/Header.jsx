@@ -31,7 +31,7 @@ export default function Header({ toggleSidebar, isSidebarOpen }) {
 					<Bell className="h-5 w-5 cursor-pointer hover:text-gray-600" />
 				</div>
 
-				<div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold border border-blue-200 cursor-pointer">
+				<div className="h-8 w-8 rounded-full bg-sky-100 flex items-center justify-center text-sky-600 font-bold border border-sky-200 cursor-pointer">
 					ED
 				</div>
 

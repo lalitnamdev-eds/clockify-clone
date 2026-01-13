@@ -208,12 +208,12 @@ export default function TimerBar({ mode = "timer", onModeChange = () => { } }) {
 					{/* Left: Project, Tag, Billable buttons */}
 					<div className="flex items-center gap-2">
 						{!projectId && <ProjectSelector value={projectId} onChange={setProjectId} />}
-						<TagSelector value={tags} onChange={setTags} />
+						<TagSelector value={tags} onChange={setTags} workspaceId={DEFAULT_WORKSPACE_ID} />
 						<Button
 							variant={isBillable ? "default" : "outline"}
 							size="icon"
 							className={`h-8 w-8 rounded transition-colors ${isBillable
-								? "bg-slate-800 hover:bg-slate-700 text-white"
+								? "bg-sky-500 hover:bg-sky-700 text-white"
 								: "border-gray-300 text-gray-500 hover:bg-gray-50"
 								}`}
 							onClick={() => setIsBillable((v) => !v)}
@@ -292,14 +292,6 @@ export default function TimerBar({ mode = "timer", onModeChange = () => { } }) {
 					</div>
 				</div>
 
-				{/* Selected Tags Display - Mobile */}
-				{tags.length > 0 && (
-					<div className="px-3 pb-2 flex flex-wrap gap-1">
-						{tags.map((t) => (
-							<TagChip key={t} text={t} onRemove={() => setTags(tags.filter((x) => x !== t))} />
-						))}
-					</div>
-				)}
 			</div>
 
 			{/* ========== DESKTOP LAYOUT (>= md) ========== */}
@@ -345,7 +337,7 @@ export default function TimerBar({ mode = "timer", onModeChange = () => { } }) {
 
 					{/* Tag Button */}
 					<div className="flex items-center">
-						<TagSelector value={tags} onChange={setTags} />
+						<TagSelector value={tags} onChange={setTags} workspaceId={DEFAULT_WORKSPACE_ID} />
 					</div>
 
 					{/* Billable Button */}
@@ -353,7 +345,7 @@ export default function TimerBar({ mode = "timer", onModeChange = () => { } }) {
 						variant={isBillable ? "default" : "outline"}
 						size="icon"
 						className={`h-9 w-9 rounded transition-colors ${isBillable
-							? "bg-slate-800 hover:bg-slate-700 text-white"
+							? "bg-sky-500 hover:bg-sky-600 text-white"
 							: "border-gray-300 text-gray-500 hover:bg-gray-50"
 							}`}
 						onClick={() => setIsBillable((v) => !v)}
@@ -435,14 +427,6 @@ export default function TimerBar({ mode = "timer", onModeChange = () => { } }) {
 					</div>
 				)}
 
-				{/* Selected Tags Display */}
-				{tags.length > 0 && (
-					<div className="px-4 pb-3 flex flex-wrap gap-1">
-						{tags.map((t) => (
-							<TagChip key={t} text={t} onRemove={() => setTags(tags.filter((x) => x !== t))} />
-						))}
-					</div>
-				)}
 			</div>
 		</div>
 	);

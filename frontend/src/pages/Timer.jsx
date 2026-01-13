@@ -34,16 +34,18 @@ export default function TimerPage() {
 
 	// show both bars; use small toggles in TimerBar already, but expose quick toggle here too if needed later
 	return (
-		<div className="space-y-6">
-			{mode === "timer" ? (
-				<TimerBar mode={mode} onModeChange={setMode} />
-			) : (
-				<ManualEntryBar onSaved={() => setReloadKey((k) => k + 1)} onModeChange={setMode} mode={mode} />
-			)}
-			{/* {weekTotal != null && (
-				<div className="text-right text-sm text-muted-foreground">Week total: {formatDuration(weekTotal)}</div>
-			)} */}
-			<TimeEntryList key={reloadKey} />
+		<div className="flex flex-col h-full bg-gray-50 overflow-hidden">
+			<div className="p-4 pb-2 bg-gray-50 shrink-0">
+				{mode === "timer" ? (
+					<TimerBar mode={mode} onModeChange={setMode} />
+				) : (
+					<ManualEntryBar onSaved={() => setReloadKey((k) => k + 1)} onModeChange={setMode} mode={mode} />
+				)}
+			</div>
+
+			<div className="flex-1 overflow-y-auto p-4 pt-2">
+				<TimeEntryList key={reloadKey} />
+			</div>
 		</div>
 	);
 }
