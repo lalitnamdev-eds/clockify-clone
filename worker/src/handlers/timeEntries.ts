@@ -718,54 +718,59 @@ timeEntriesRouter.post("/:workspaceId/time-entries/manual", async (c) => {
 		return c.json({ error: "Stop active timer before creating manual entry" }, 400);
 	}
 
-	const ts = now.toISOString();
-	await c.env.DB.prepare(
-		`INSERT INTO time_entries
-       (id, workspace_id, user_id, project_id, task_id, description, is_billable, start_time, end_time, duration, duration_seconds, status, source, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stopped', 'manual', ?, ?)`
-	)
-		.bind(
+	try {
+		const ts = now.toISOString();
+		await c.env.DB.prepare(
+			`INSERT INTO time_entries
+           (id, workspace_id, user_id, project_id, task_id, description, is_billable, start_time, end_time, duration, duration_seconds, status, source, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stopped', 'manual', ?, ?)`
+		)
+			.bind(
+				id,
+				workspaceId,
+				user?.id ?? null,
+				projectId,
+				taskId,
+				description,
+				isBillable ? 1 : 0,
+				startIso,
+				endIso,
+				durationSeconds,
+				durationSeconds,
+				ts,
+				ts
+			)
+			.run();
+
+		// Sync Tags
+		if (tags.length > 0) {
+			for (const tagId of tags) {
+				await c.env.DB.prepare(
+					"INSERT OR IGNORE INTO time_entry_tags (time_entry_id, tag_id) VALUES (?, ?)"
+				).bind(id, tagId).run();
+			}
+		}
+
+		return c.json({
 			id,
 			workspaceId,
-			user?.id ?? null,
+			userId: user?.id ?? null,
 			projectId,
-			taskId,
 			description,
-			isBillable ? 1 : 0,
-			startIso,
-			endIso,
-			durationSeconds,
-			durationSeconds,
-			ts,
-			ts
-		)
-		.run();
-
-	// Sync Tags
-	if (tags.length > 0) {
-		for (const tagId of tags) {
-			await c.env.DB.prepare(
-				"INSERT OR IGNORE INTO time_entry_tags (time_entry_id, tag_id) VALUES (?, ?)"
-			).bind(id, tagId).run();
-		}
+			isBillable,
+			startTime: startIso,
+			endTime: endIso,
+			duration: durationSeconds,
+			status: "stopped",
+			source: "manual",
+			createdAt: ts,
+			updatedAt: ts,
+			tags: await getEntryTags(c.env.DB, id)
+		});
+	} catch (err) {
+		console.error("Manual Entry Error:", err);
+		return c.json({ error: "Failed to create manual entry", details: (err as any).message }, 500);
 	}
-
-	return c.json({
-		id,
-		workspaceId,
-		userId: user?.id ?? null,
-		projectId,
-		description,
-		isBillable,
-		startTime: startIso,
-		endTime: endIso,
-		duration: durationSeconds,
-		status: "stopped",
-		source: "manual",
-		createdAt: ts,
-		updatedAt: ts,
-		tags: await getEntryTags(c.env.DB, id)
-	});
 });
 
 // Update a time entry

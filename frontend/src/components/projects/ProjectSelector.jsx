@@ -5,8 +5,13 @@ import { clientService } from "../../services/clientService";
 import { DEFAULT_WORKSPACE_ID } from "../../utils/constants";
 import { cn } from "../../lib/utils";
 
-export default function ProjectSelector({ value, onChange }) {
+export default function ProjectSelector({ value, onChange, onOpenChange, readOnly = false }) {
 	const [open, setOpen] = useState(false);
+
+	useEffect(() => {
+		onOpenChange?.(open);
+	}, [open, onOpenChange]);
+
 	const [search, setSearch] = useState("");
 	const [projects, setProjects] = useState([]);
 	const [clients, setClients] = useState([]);
@@ -21,6 +26,8 @@ export default function ProjectSelector({ value, onChange }) {
 	/* ---------------- data ---------------- */
 
 	useEffect(() => {
+		// If read-only and no value, we might avoid fetching? 
+		// But we need to fetch to show the selected project name/color even if readOnly.
 		projectService.list(DEFAULT_WORKSPACE_ID).then(r => {
 			setProjects(r?.projects || []);
 		});
@@ -51,6 +58,7 @@ export default function ProjectSelector({ value, onChange }) {
 	}, []);
 
 	const onKeyDown = e => {
+		if (readOnly) return;
 		if (!open) {
 			if (e.key === "Enter" || e.key === " ") {
 				setOpen(true);
@@ -117,11 +125,11 @@ export default function ProjectSelector({ value, onChange }) {
 		<div ref={ref} className="relative w-full" onKeyDown={onKeyDown}>
 			<div
 				role="button"
-				tabIndex={0}
-				onClick={() => setOpen(o => !o)}
+				tabIndex={readOnly ? -1 : 0}
+				onClick={() => !readOnly && setOpen(o => !o)}
 				className={cn(
-					"w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm cursor-pointer",
-					"border border-transparent hover:border-gray-300 transition-colors group",
+					"w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm",
+					readOnly ? "cursor-default opacity-90" : "cursor-pointer border border-transparent hover:border-gray-300 transition-colors group",
 					selected ? "text-gray-800" : "text-gray-400"
 				)}
 			>

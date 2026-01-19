@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from "react";
-import { Search, Plus, X, Tag } from "lucide-react";
+import { Search, Tag } from "lucide-react";
 import { cn } from "../../lib/utils";
 
-export default function TagSelector({ value = [], onChange, workspaceId }) {
+export default function TagSelector({ value = [], onChange, workspaceId, onOpenChange, readOnly = false }) {
 	const [isOpen, setIsOpen] = useState(false);
 	const [search, setSearch] = useState("");
 	const [tags, setTags] = useState([]);
@@ -12,6 +12,11 @@ export default function TagSelector({ value = [], onChange, workspaceId }) {
 
 	// Ensure value is always an array
 	const selectedTags = Array.isArray(value) ? value : [];
+
+	// Notify parent of open state change
+	useEffect(() => {
+		onOpenChange?.(isOpen);
+	}, [isOpen, onOpenChange]);
 
 	// Load tags
 	useEffect(() => {
@@ -43,7 +48,7 @@ export default function TagSelector({ value = [], onChange, workspaceId }) {
 		}
 	}, [isOpen]);
 
-	// Filter tags for display, but KEEP selected ones in the list
+	// Filter tags for display
 	const filteredTags = tags.filter(t =>
 		t.name?.toLowerCase().includes(search.toLowerCase())
 	);
@@ -52,6 +57,8 @@ export default function TagSelector({ value = [], onChange, workspaceId }) {
 
 	// Keyboard navigation
 	const handleKeyDown = (e) => {
+		if (readOnly) return;
+
 		if (!isOpen) {
 			if (e.key === "Enter" || e.key === " ") {
 				setIsOpen(true);
@@ -74,16 +81,15 @@ export default function TagSelector({ value = [], onChange, workspaceId }) {
 			case "Enter":
 				e.preventDefault();
 				if (highlightedIndex < filteredTags.length) {
-					handleToggle(filteredTags[highlightedIndex].name);
+					handleToggle(filteredTags[highlightedIndex]);
 				} else if (canCreateNew) {
 					handleCreateTag();
 				}
 				break;
 			case " ":
-				// Space toggles checkbox if an item is highlighted
 				if (highlightedIndex < filteredTags.length) {
 					e.preventDefault();
-					handleToggle(filteredTags[highlightedIndex].name);
+					handleToggle(filteredTags[highlightedIndex]);
 				}
 				break;
 			case "Escape":
@@ -93,17 +99,12 @@ export default function TagSelector({ value = [], onChange, workspaceId }) {
 		}
 	};
 
-	const handleToggle = (tagName) => {
-		const newTags = selectedTags.includes(tagName)
-			? selectedTags.filter(t => t !== tagName)
-			: [...selectedTags, tagName];
+	const handleToggle = (tag) => {
+		const isSelected = selectedTags.some(t => t.name === tag.name);
+		const newTags = isSelected
+			? selectedTags.filter(t => t.name !== tag.name)
+			: [...selectedTags, tag];
 		onChange(newTags);
-		// Note: We don't close the dropdown or reset search on toggle to allow multi-select
-	};
-
-	const handleRemove = (tagName, e) => {
-		e?.stopPropagation();
-		onChange(selectedTags.filter(t => t !== tagName));
 	};
 
 	const handleCreateTag = async () => {
@@ -119,7 +120,7 @@ export default function TagSelector({ value = [], onChange, workspaceId }) {
 			if (res.ok) {
 				const newTag = await res.json();
 				setTags([...tags, newTag]);
-				handleToggle(newTag.name);
+				handleToggle(newTag);
 				setSearch("");
 				setHighlightedIndex(0);
 			}
@@ -128,47 +129,49 @@ export default function TagSelector({ value = [], onChange, workspaceId }) {
 		}
 	};
 
+	// Format tags display - show max 3 tags, then add "..."
+	const getDisplayText = () => {
+		if (selectedTags.length === 0) return null;
+
+		const maxVisible = 3;
+		const visibleTags = selectedTags.slice(0, maxVisible);
+		const hasMore = selectedTags.length > maxVisible;
+
+		let text = visibleTags.map(t => t.name).join(", ");
+		if (hasMore) {
+			text += "...";
+		}
+
+		return text;
+	};
+
+	const displayText = getDisplayText();
+
 	return (
-		<div ref={containerRef} className="relative w-full" onKeyDown={handleKeyDown}>
-			{/* Trigger Button */}
-			<div
-				role="button"
-				tabIndex={0}
-				onClick={() => setIsOpen(!isOpen)}
+		<div ref={containerRef} className="relative" onKeyDown={handleKeyDown}>
+			{/* Trigger Button - Single Box with Comma-Separated Tags */}
+			<button
+				type="button"
+				onClick={() => !readOnly && setIsOpen(!isOpen)}
 				className={cn(
-					"w-full flex items-center gap-1.5 px-2 py-1 text-sm rounded cursor-pointer",
-					"border border-transparent hover:border-gray-300 transition-colors",
-					"text-left min-h-[32px] group",
-					selectedTags.length > 0 ? "flex-wrap" : ""
+					"inline-flex items-center gap-1.5 px-2 py-1 text-xs rounded",
+					"border border-transparent transition-colors",
+					readOnly
+						? "cursor-default text-sky-600/80"
+						: "hover:border-gray-300 text-sky-600 hover:text-sky-700 cursor-pointer",
+					"max-w-[200px]"
 				)}
 			>
-				{selectedTags.length > 0 ? (
-					<div className="flex flex-wrap gap-1">
-						{selectedTags.map(tag => (
-							<span
-								key={tag}
-								className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-sm bg-gray-100 text-gray-700 border border-gray-200"
-							>
-								<span className="truncate max-w-[100px]">{tag}</span>
-								<X
-									className="h-3 w-3 hover:text-red-500 flex-shrink-0 cursor-pointer"
-									onClick={(e) => handleRemove(tag, e)}
-								/>
-							</span>
-						))}
-						<Plus className="h-3.5 w-3.5 text-gray-400 group-hover:text-sky-500 self-center ml-1" />
-					</div>
+				{displayText ? (
+					<span className="truncate font-medium">{displayText}</span>
 				) : (
-					<span className="text-gray-400 flex items-center gap-1.5">
-						<Plus className="h-4 w-4" />
-						<span>Add tags</span>
-					</span>
+					<Tag className="h-5 w-5 text-gray-400" />
 				)}
-			</div>
+			</button>
 
 			{/* Dropdown */}
 			{isOpen && (
-				<div className="absolute left-0 mt-1 w-64 bg-white border border-gray-200 rounded shadow-xl z-[100] overflow-hidden flex flex-col">
+				<div className="absolute left-0 mt-1 w-64 bg-white border border-gray-200 rounded-md shadow-lg z-[100] overflow-hidden flex flex-col">
 					{/* Search */}
 					<div className="p-2 border-b border-gray-100">
 						<div className="relative">
@@ -176,13 +179,13 @@ export default function TagSelector({ value = [], onChange, workspaceId }) {
 							<input
 								ref={searchInputRef}
 								type="text"
-								placeholder="Add/Search tags"
+								placeholder="Search or add tags..."
 								value={search}
 								onChange={(e) => {
 									setSearch(e.target.value);
 									setHighlightedIndex(0);
 								}}
-								className="w-full pl-9 pr-3 py-2 text-sm border-none focus:ring-0 outline-none"
+								className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent"
 							/>
 						</div>
 					</div>
@@ -190,37 +193,39 @@ export default function TagSelector({ value = [], onChange, workspaceId }) {
 					{/* Tag List */}
 					<div className="overflow-y-auto max-h-60 py-1">
 						{filteredTags.length === 0 && !canCreateNew ? (
-							<div className="px-3 py-4 text-sm text-gray-400 text-center">
-								{search ? "No tags found" : "No tags available"}
+							<div className="px-3 py-6 text-sm text-gray-400 text-center">
+								{search ? "No tags found" : "No tags yet"}
 							</div>
 						) : (
 							<>
 								{filteredTags.map((tag, idx) => {
-									const isSelected = selectedTags.includes(tag.name);
+									const isSelected = selectedTags.some(t => t.name === tag.name);
 									return (
 										<button
 											key={tag.id}
 											type="button"
-											onClick={() => handleToggle(tag.name)}
+											onClick={() => handleToggle(tag)}
 											className={cn(
-												"w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left",
+												"w-full flex items-center gap-3 px-3 py-2 text-sm text-left",
 												"hover:bg-gray-50 transition-colors",
 												highlightedIndex === idx && "bg-gray-50"
 											)}
 										>
 											<div className={cn(
-												"w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 transition-colors",
-												isSelected ? "bg-sky-500 border-sky-500" : "border-gray-300 bg-white"
+												"w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 transition-all",
+												isSelected
+													? "bg-sky-500 border-sky-500"
+													: "border-gray-300 bg-white hover:border-gray-400"
 											)}>
 												{isSelected && (
-													<svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-														<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+													<svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+														<path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
 													</svg>
 												)}
 											</div>
 											<span className={cn(
-												"truncate",
-												isSelected ? "text-gray-900 font-medium" : "text-gray-700 font-normal"
+												"truncate flex-1",
+												isSelected ? "text-gray-900 font-medium" : "text-gray-700"
 											)}>
 												{tag.name}
 											</span>
@@ -233,17 +238,17 @@ export default function TagSelector({ value = [], onChange, workspaceId }) {
 
 					{/* Create New Tag */}
 					{canCreateNew && (
-						<div className="border-t border-gray-100">
+						<div className="border-t border-gray-100 bg-gray-50">
 							<button
 								type="button"
 								className={cn(
-									"w-full flex items-center gap-2 px-3 py-2.5 text-sm text-sky-600 hover:bg-sky-50 transition-colors",
+									"w-full flex items-center gap-2 px-3 py-2.5 text-sm text-sky-600 hover:bg-sky-50 transition-colors font-medium",
 									highlightedIndex === filteredTags.length && "bg-sky-50"
 								)}
 								onClick={handleCreateTag}
 							>
-								<Plus className="h-4 w-4" />
-								<span>Create "{search}"</span>
+								<Tag className="h-4 w-4" />
+								<span>Create tag "{search}"</span>
 							</button>
 						</div>
 					)}

@@ -39,7 +39,7 @@ export default function TimerBar({ mode = "timer", onModeChange = () => { } }) {
 				setDesc(res.activeEntry.description || "");
 				setProjectId(res.activeEntry.projectId || null);
 				try {
-					const t = res.activeEntry.tags ? JSON.parse(res.activeEntry.tags) : [];
+					const t = res.activeEntry.tags;
 					setTags(Array.isArray(t) ? t : []);
 				} catch {
 					setTags([]);
@@ -164,7 +164,7 @@ export default function TimerBar({ mode = "timer", onModeChange = () => { } }) {
 	}, [status, onModeChange, desc, projectId, tags, isBillable]);
 
 	return (
-		<div className="w-full bg-white border border-gray-200 shadow-sm">
+		<div className="w-full bg-white border border-gray-200 shadow-sm relative z-20">
 			{/* ========== MOBILE LAYOUT (< md) ========== */}
 			<div className="md:hidden">
 				{/* Row 1: Description Input - Full Width */}
@@ -208,7 +208,7 @@ export default function TimerBar({ mode = "timer", onModeChange = () => { } }) {
 					{/* Left: Project, Tag, Billable buttons */}
 					<div className="flex items-center gap-2">
 						{!projectId && <ProjectSelector value={projectId} onChange={setProjectId} />}
-						<TagSelector value={tags} onChange={setTags} workspaceId={DEFAULT_WORKSPACE_ID} />
+						<TagSelector value={tags || []} onChange={setTags} workspaceId={DEFAULT_WORKSPACE_ID} />
 						<Button
 							variant={isBillable ? "default" : "outline"}
 							size="icon"
@@ -337,7 +337,7 @@ export default function TimerBar({ mode = "timer", onModeChange = () => { } }) {
 
 					{/* Tag Button */}
 					<div className="flex items-center">
-						<TagSelector value={tags} onChange={setTags} workspaceId={DEFAULT_WORKSPACE_ID} />
+						<TagSelector value={tags || []} onChange={setTags} workspaceId={DEFAULT_WORKSPACE_ID} />
 					</div>
 
 					{/* Billable Button */}

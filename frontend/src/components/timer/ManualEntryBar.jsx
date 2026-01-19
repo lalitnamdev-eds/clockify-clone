@@ -119,7 +119,7 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 	};
 
 	return (
-		<div className="w-full bg-white border border-gray-200 shadow-sm">
+		<div className="w-full bg-white border border-gray-200 shadow-sm relative z-10">
 			{/* ========== MOBILE LAYOUT (< md) ========== */}
 			<div className="md:hidden">
 				{/* Row 1: Description Input - Full Width */}
@@ -144,7 +144,7 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 					{/* Left: Project, Tag, Billable, Calendar buttons */}
 					<div className="flex items-center gap-2">
 						{!projectId && <ProjectSelector value={projectId} onChange={setProjectId} />}
-						<TagSelector value={tags} onChange={setTags} workspaceId={DEFAULT_WORKSPACE_ID} />
+						<TagSelector value={tags || []} onChange={setTags} workspaceId={DEFAULT_WORKSPACE_ID} />
 						<Button
 							variant={isBillable ? "default" : "outline"}
 							size="icon"
@@ -284,7 +284,7 @@ export default function ManualEntryBar({ onSaved, mode = "manual", onModeChange 
 
 					{/* Tag Button */}
 					<div className="flex items-center">
-						<TagSelector value={tags} onChange={setTags} workspaceId={DEFAULT_WORKSPACE_ID} />
+						<TagSelector value={tags || []} onChange={setTags} workspaceId={DEFAULT_WORKSPACE_ID} />
 					</div>
 
 					{/* Billable Button */}
